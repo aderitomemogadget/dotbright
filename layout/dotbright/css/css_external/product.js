@@ -81,10 +81,11 @@
     function loadPlans(root) {
         var amount = Number(root.getAttribute('data-amount'));
         root.querySelector('[data-db-first-payment]').hidden = true;
-        root.querySelector('[data-db-sequra-card]').hidden = amount < 5000;
-        if (amount < 5000) { unavailable(root, 'Disponível a partir de 50 €'); return; }
         var request = (root._dbSequraRequest || 0) + 1;
         root._dbSequraRequest = request;
+        w.clearTimeout(root._dbSequraWaiting);
+        root.querySelector('[data-db-sequra-card]').hidden = amount < 5000 || amount > 500000;
+        if (amount < 5000 || amount > 500000) { unavailable(root, 'Disponível para valores entre 50 € e 5.000 €'); return; }
         text(root, '[data-db-plan-description]', 'A calcular as opções disponíveis…');
         if (!w.Sequra || typeof w.Sequra.computeCreditAgreements !== 'function') {
             root._dbSequraWaiting = w.setTimeout(function () {
@@ -92,7 +93,6 @@
             }, 12000);
             return;
         }
-        w.clearTimeout(root._dbSequraWaiting);
         function current() { return request === root._dbSequraRequest && amount === Number(root.getAttribute('data-amount')); }
         function accept(result) { if (current()) agreements(root, result, amount); }
         function reject() { if (current()) unavailable(root, 'Simulação temporariamente indisponível'); }

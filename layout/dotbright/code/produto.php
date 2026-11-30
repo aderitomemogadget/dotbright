@@ -1235,7 +1235,7 @@ function sequra_product_widget($prods, $display_price = null)
             '<span class="db-payment-card__description"><strong>Pronto pagamento</strong><small>Pagamento integral</small></span>' .
             '<strong class="db-payment-card__price" data-db-cash-price>' . number_format((float) $display_price, 2, ',', ' ') . ' €</strong>' .
         '</label>' .
-        '<div class="db-payment-card db-payment-card--sequra" data-db-sequra-card' . ($amount < 5000 ? ' hidden' : '') . '>' .
+        '<div class="db-payment-card db-payment-card--sequra" data-db-sequra-card' . ($amount < 5000 || $amount > 500000 ? ' hidden' : '') . '>' .
             '<label class="db-payment-card__header">' .
                 '<input type="radio" name="' . $id . '" value="sequra" data-db-payment-choice aria-controls="' . $id . '-details" aria-expanded="false" disabled>' .
                 '<span class="db-payment-card__description"><strong>Prestações seQura</strong><small data-db-plan-description>A calcular as opções disponíveis…</small></span>' .
