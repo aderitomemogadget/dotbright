@@ -84,8 +84,8 @@
         var request = (root._dbSequraRequest || 0) + 1;
         root._dbSequraRequest = request;
         w.clearTimeout(root._dbSequraWaiting);
-        root.querySelector('[data-db-sequra-card]').hidden = amount < 5000 || amount > 500000;
-        if (amount < 5000 || amount > 500000) { unavailable(root, 'Disponível para valores entre 50 € e 5.000 €'); return; }
+        root.querySelector('[data-db-sequra-card]').hidden = amount < 5000 || amount > 300000;
+        if (amount < 5000 || amount > 300000) { unavailable(root, 'Disponível para valores entre 50 € e 3.000 €'); return; }
         text(root, '[data-db-plan-description]', 'A calcular as opções disponíveis…');
         if (!w.Sequra || typeof w.Sequra.computeCreditAgreements !== 'function') {
             root._dbSequraWaiting = w.setTimeout(function () {

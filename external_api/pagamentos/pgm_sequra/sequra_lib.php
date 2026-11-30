@@ -72,7 +72,7 @@ function sequra_checkout_eligible($total, $billing_country, $delivery_country)
 {
     // country_zones uses 165 for Portugal throughout this store.
     return is_numeric($total) && is_finite((float) $total) &&
-        sequra_money_cents($total) >= 5000 && sequra_money_cents($total) <= 500000 &&
+        sequra_money_cents($total) >= 5000 && sequra_money_cents($total) <= 300000 &&
         (string) $billing_country === '165' && (string) $delivery_country === '165';
 }
 
