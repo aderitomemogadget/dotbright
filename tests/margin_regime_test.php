@@ -97,6 +97,19 @@ foreach (array(1,2) as $quantity) {
         margin_close($gross-$net,0,'No itemised VAT persisted for used products');
     }
 }
-margin_check(strpos(file_get_contents($root.'/layout/dotbright/code/produto.php'), 'dotbright_margin_regime_notice()') !== false, 'Product notice');
+$productSource=file_get_contents($root.'/layout/dotbright/code/produto.php');
+$start=strpos($productSource, 'function ficha_p1_final(');
+$end=strpos($productSource, 'function mostra_fotos_familia(', $start);
+$activeProduct=substr($productSource,$start,$end-$start);
+preg_match_all('/if\(!empty\(\$prods\[\x27prod_precos\x27\]\[\x27REGIME_MARGEM\x27\]\)\)\s*\{[^}]+dotbright_margin_regime_notice\(\)[^}]+\}/', $activeProduct, $noticeBlocks);
+margin_check(count($noticeBlocks[0]) === 2, 'Both active product layout variants include the notice');
+foreach ($noticeBlocks[0] as $block) {
+    foreach (array(false,true) as $used) {
+        $prods=array('prod_precos'=>array('REGIME_MARGEM'=>$used));
+        $return='';
+        eval($block);
+        margin_check($used ? strpos($return,dotbright_margin_regime_notice()) !== false : $return === '', 'Notice renders only for used products');
+    }
+}
 margin_check(substr_count($shopSource, 'dotbright_margin_regime_notice()') === 2, 'Cart row and summary notices');
 echo "PASS: $cases cart scenarios; all price paths; saved quantities/promotions; notices.\n";

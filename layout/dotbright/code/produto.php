@@ -2465,6 +2465,10 @@ function ficha_p1_final($prods,$labels='')
 						}
 					}
 					$return .= '</p>';
+					if(!empty($prods['prod_precos']['REGIME_MARGEM']))
+					{
+						$return .= '<p class="margin-regime-notice">'.dotbright_margin_regime_notice().'</p>';
+					}
 					if (!$reparacoes) $return .= sequra_product_widget($prods);
 
 
@@ -3086,6 +3090,10 @@ function ficha_p1_final($prods,$labels='')
 							}
 						}
 					$return .= '</p>';
+					if(!empty($prods['prod_precos']['REGIME_MARGEM']))
+					{
+						$return .= '<p class="margin-regime-notice">'.dotbright_margin_regime_notice().'</p>';
+					}
 					if (!$reparacoes) $return .= sequra_product_widget($prods);
 
 						$return .='<div class="product-form container">';
