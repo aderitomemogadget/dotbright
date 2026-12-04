@@ -111,5 +111,5 @@ foreach ($noticeBlocks[0] as $block) {
         margin_check($used ? strpos($return,dotbright_margin_regime_notice()) !== false : $return === '', 'Notice renders only for used products');
     }
 }
-margin_check(substr_count($shopSource, 'dotbright_margin_regime_notice()') === 2, 'Cart row and summary notices');
+margin_check(substr_count($shopSource, 'dotbright_margin_regime_notice()') === 1, 'Single cart summary notice');
 echo "PASS: $cases cart scenarios; all price paths; saved quantities/promotions; notices.\n";

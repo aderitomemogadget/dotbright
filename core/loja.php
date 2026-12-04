@@ -4919,11 +4919,7 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 
 					echo numberformat($info['prod_precos']['PVP'],1); ?> <?php
 
-					if(!empty($info['prod_precos']['REGIME_MARGEM']))
-					{
-						echo '<br><span class="margin-regime-notice" style="font-size:11px">'.dotbright_margin_regime_notice().'</span>';
-					}
-					elseif($info['prod_precos']['TEM_IVA'] == 0)
+					if(empty($info['prod_precos']['REGIME_MARGEM']) && $info['prod_precos']['TEM_IVA'] == 0)
 					{
 						echo '<br><span style="font-size:11px">'.$info['prod_precos']['IVA_TXT'].'</span>';
 					} ?></div>
