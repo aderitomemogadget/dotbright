@@ -1520,11 +1520,15 @@ function carrinho_purchase()
 						$v_qtd=($valorqtd);
 					}
 					$iva=$info['prod_precos']['IVA'];
-					if($iva <= 0)
+					if($iva <= 0 && empty($info['prod_precos']['REGIME_MARGEM']))
 					{
 						$iva=$iva_default;
 					}
-					if($iva > 0)
+					if(!empty($info['prod_precos']['REGIME_MARGEM']))
+					{
+						$psiva = $pciva = ($arr_prom['p_valor'] > 0 ? $arr_prom['p_valor'] : $valorqtd);
+					}
+					elseif($iva > 0)
 					{
 						$iva=1 + (floatval($iva) / 100);
 						if($arr_prom['p_valor'] > 0)
@@ -1641,7 +1645,7 @@ function carrinho_purchase()
 					if($portes > 0) $PortesCarrinho+=$portes;
 
 					$taxa_iva=$info['prod_precos']['IVA'];
-					if($taxa_iva <= 0)
+					if($taxa_iva <= 0 && empty($info['prod_precos']['REGIME_MARGEM']))
 					{
 						$taxa_iva=$iva_default;
 					}
@@ -4915,7 +4919,11 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 
 					echo numberformat($info['prod_precos']['PVP'],1); ?> <?php
 
-					if($info['prod_precos']['TEM_IVA'] == 0)
+					if(!empty($info['prod_precos']['REGIME_MARGEM']))
+					{
+						echo '<br><span class="margin-regime-notice" style="font-size:11px">'.dotbright_margin_regime_notice().'</span>';
+					}
+					elseif($info['prod_precos']['TEM_IVA'] == 0)
 					{
 						echo '<br><span style="font-size:11px">'.$info['prod_precos']['IVA_TXT'].'</span>';
 					} ?></div>
@@ -5292,6 +5300,9 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 				}
 
 				?>
+				<?php if(!empty($totalEncomenda['TEM_REGIME_MARGEM'])) { ?>
+				<p class="margin-regime-notice"><?php echo dotbright_margin_regime_notice(); ?></p>
+				<?php } ?>
 				<div class="totals form-horizontal qc-totals">
 					<div class="totals-item">
 						<label><?=getLinguas('key_Subtotal',$GLOBALS['site_lang'])?></label>
@@ -5366,6 +5377,7 @@ function calcularTotalEncomenda()
 	$portes_especial = 0;
 	$valor_total_de_artigos_com_custos_logisticos=0;
 	$result=array('TOTALIVA'=>$totaliva,'TOTALCIVA'=>$totalciva,'TOTALSIVA'=>$totalsiva,'DESCONTOS'=>$descontos,'TOTAL_GARANTIA'=>$t_garantia,'TOTAL_EXTRAS'=>$t_extras,'TOTAL_CUSTOSLOGISTICOS'=>$t_custoslogisticos,'TOTAL_EXTRAS2'=>$t_extras2,'TOTAL_EXTRAS3'=>$t_extras3, 'PORTES_ESPECIAL' => $portes_especial);
+	$result['TEM_REGIME_MARGEM']=false;
 	$i=1;
 	$found=0;
 	$tem_portes=0;
@@ -5455,6 +5467,12 @@ function calcularTotalEncomenda()
 		}
 
 
+
+		if(!empty($info['prod_precos']['REGIME_MARGEM']))
+		{
+			$iva=0;
+			$result['TEM_REGIME_MARGEM']=true;
+		}
 
 		//Agora vamos aplicar ou retirar o iva e atualizar todas as variaveis
 		if($GLOBALS['produtos_com_iva'] == 1)

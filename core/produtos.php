@@ -680,13 +680,24 @@ function show_global_promos($prod_id=0)
 	return $promo;
 }
 
+// Used-product prices are final prices: margin VAT must never be itemised.
+function dotbright_margin_regime_sql($alias)
+{
+    return '(COALESCE('.$alias.'.usado,0)=1 OR '.$alias.'.ID_ORG=163 OR EXISTS (SELECT 1 FROM products_families_obj margin_family WHERE margin_family.ID_PROD='.$alias.'.ID AND margin_family.ID_ORG=163)) AS regime_margem';
+}
+
+function dotbright_margin_regime_notice()
+{
+    return 'Regime da margem de lucro – Bens em segunda mão';
+}
+
 function get_produtc_price_combo($prod_id,$obj_id)
 {
 	$db_link=\db_opendb_conection($GLOBALS['DB_host'],$GLOBALS['DB_user'],$GLOBALS['DB_pass']);
 	$rs=new DataObj;$rs2=new DataObj;
 	if(isset($prod_id) && $prod_id > 0)
 	{
-		$sql='SELECT p.PrecoPromoMargem,p.descontopreco,poc.obj_iva,poc.obj_pvp,poc.obj_promo,poc.obj_promo_ativo,poc.obj_stock,poc.obj_ref,poc.obj_destaque,poc.obj_travelsize,poc.obj_novo,poc.obj_outlet FROM products_objs_combo poc INNER JOIN products p on p.ID=poc.obj_type_id WHERE poc.obj_type="products" AND poc.obj_type_id="'.$prod_id.'" AND poc.obj_id="'.$obj_id.'" ORDER BY poc.obj_pvp ASC LIMIT 1';
+		$sql='SELECT '.dotbright_margin_regime_sql('p').',p.PrecoPromoMargem,p.descontopreco,poc.obj_iva,poc.obj_pvp,poc.obj_promo,poc.obj_promo_ativo,poc.obj_stock,poc.obj_ref,poc.obj_destaque,poc.obj_travelsize,poc.obj_novo,poc.obj_outlet FROM products_objs_combo poc INNER JOIN products p on p.ID=poc.obj_type_id WHERE poc.obj_type="products" AND poc.obj_type_id="'.$prod_id.'" AND poc.obj_id="'.$obj_id.'" ORDER BY poc.obj_pvp ASC LIMIT 1';
 		$rs->db_open($db_link,$GLOBALS['DB_name'],$sql);
 		if(!$rs->EOF())
 		{
@@ -724,7 +735,8 @@ function get_produtc_price_combo($prod_id,$obj_id)
 				'OUTLET' 			=> $rs->db_data['obj_outlet'],
 				'TRAVELSIZE' 		=> $rs->db_data['obj_travelsize'],
 				'NOVO' 				=> $rs->db_data['obj_novo'],
-				'IVA' 				=> $rs->db_data['obj_iva']);
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : $rs->db_data['obj_iva']),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']));
 			}
 			else
 			{
@@ -739,7 +751,8 @@ function get_produtc_price_combo($prod_id,$obj_id)
 				'OUTLET' 			=> $rs->db_data['obj_outlet'],
 				'TRAVELSIZE' 		=> $rs->db_data['obj_travelsize'],
 				'NOVO' 				=> $rs->db_data['obj_novo'],
-				'IVA' 				=> $rs->db_data['obj_iva']);
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : $rs->db_data['obj_iva']),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']));
 			}
 		}
 		$rs->db_close();
@@ -2926,7 +2939,7 @@ function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
 
 		if(defined('CARRINHO_CONF')) $carrinho_conf=unserialize(CARRINHO_CONF); else $carrinho_conf=array();
 
-		$sql='SELECT products_objs.obj_type_id as obj_type_id,products.encomenda_sem_stock,products.margem_fam,products.Sync,obj_iva,obj_iva_txt,obj_pvp,obj_promo,obj_promo_ativo,obj_promo_data,obj_Supplier_ID,
+		$sql='SELECT '.dotbright_margin_regime_sql('products').',products_objs.obj_type_id as obj_type_id,products.encomenda_sem_stock,products.margem_fam,products.Sync,obj_iva,obj_iva_txt,obj_pvp,obj_promo,obj_promo_ativo,obj_promo_data,obj_Supplier_ID,
 					obj_stock,products.Ref as Cabecalho,products.udtime,obj_destaque,obj_val2,obj_destaque_data,obj_travelsize,obj_novo,obj_novo_data,obj_outlet,outlet_box,
 					obj_outlet_data,obj_dia,obj_dia_data,estados_produto,grau,fornecedor_importacao,Promo_descricao,products_objs.Promo_data_fim as Promo_data_fim,products_objs.Promo_data_ini as Promo_data_ini
 				FROM products_objs INNER JOIN products on products.ID=products_objs.obj_type_id
@@ -3106,7 +3119,8 @@ function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
 				'DODIADT' 			=> $obj_dia_data,
 				'NOVO' 				=> $obj_novo,
 				'NOVODT' 			=> $obj_novo_data,
-				'IVA' 				=> ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva),
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva)),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']),
 				'IVA_TXT' 			=> $obj_iva_txt,
 				'GRAU' 				=> $grau,
 				'UDTIME'			=> $udtime,
@@ -3141,7 +3155,8 @@ function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
 				'DODIADT' 			=> $obj_dia_data,
 				'NOVO' 				=> $obj_novo,
 				'NOVODT' 			=> $obj_novo_data,
-				'IVA' 				=> ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva),
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva)),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']),
 				'IVA_TXT' 			=> $obj_iva_txt,
 				'GRAU' 				=> $grau,
 				'UDTIME'			=> $udtime,
@@ -3174,7 +3189,8 @@ function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
 				'DODIADT' 			=> $obj_dia_data,
 				'NOVO' 				=> $obj_novo,
 				'NOVODT' 			=> $obj_novo_data,
-				'IVA' 				=> ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva),
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva)),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']),
 				'IVA_TXT' 			=> $obj_iva_txt,
 				'GRAU' 				=> $grau,
 				'UDTIME'			=> $udtime,
@@ -3209,7 +3225,8 @@ function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
 				'DODIADT' 			=> $obj_dia_data,
 				'NOVO' 				=> $obj_novo,
 				'NOVODT' 			=> $obj_novo_data,
-				'IVA' 				=> ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva),
+				'IVA' 				=> ($rs->db_data['regime_margem'] ? 0 : ($obj_iva ==0 ? $GLOBALS['iva_default'] : $obj_iva)),
+				'REGIME_MARGEM' => !empty($rs->db_data['regime_margem']),
 				'IVA_TXT' 			=> $obj_iva_txt,
 				'GRAU' 				=> $grau,
 				'UDTIME'			=> $udtime,
