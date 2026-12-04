@@ -161,11 +161,10 @@ function products_objs_show($prod_id=0)
 			if(isset($_POST['opcoes_id']) && $_POST['opcoes_id'] > 0)  $prods['prod_precos']=get_produtc_price_combo($prods['prod_id'], $_POST['opcoes_id']);
 
 			$valor_portes_gratuitos=getPortesGratuitos();
-			if($total>=$valor_portes_gratuitos)$faltam='Sem custos de envio!';
+			if($valor_portes_gratuitos > 0 && round($total, 2) <= round((float) $valor_portes_gratuitos, 2))$faltam='Sem custos de envio!';
 			else
 			{
-				$faltam=$valor_portes_gratuitos-$total;
-				$faltam='Faltam '.numberformat($faltam).' para não ter custos de envio!';
+				$faltam=($valor_portes_gratuitos > 0 ? 'Portes gratuitos em compras até '.numberformat($valor_portes_gratuitos).'.' : 'Portes calculados na finalização da encomenda.');
 			}
 			$return .='<div class="background">';
 			$return .='<div id="shoppopup" class="compraboxinner">';
@@ -295,11 +294,10 @@ function products_objs_show($prod_id=0)
 			if(isset($_GET['opcoes_id']) && $_GET['opcoes_id'] > 0)  $prods['prod_precos']=get_produtc_price_combo($prods['prod_id'], $_GET['opcoes_id']);
 
 			$valor_portes_gratuitos=getPortesGratuitos();
-			if($total>=$valor_portes_gratuitos)$faltam='Sem custos de envio!';
+			if($valor_portes_gratuitos > 0 && round($total, 2) <= round((float) $valor_portes_gratuitos, 2))$faltam='Sem custos de envio!';
 			else
 			{
-				$faltam=$valor_portes_gratuitos-$total;
-				$faltam='Faltam '.numberformat($faltam).' para não ter custos de envio!';
+				$faltam=($valor_portes_gratuitos > 0 ? 'Portes gratuitos em compras até '.numberformat($valor_portes_gratuitos).'.' : 'Portes calculados na finalização da encomenda.');
 			}
 
 

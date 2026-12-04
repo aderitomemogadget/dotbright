@@ -68,19 +68,51 @@ function sequra_cart_products_eligible()
     return sequra_products_eligible($ids);
 }
 
-function sequra_checkout_eligible($total, $billing_country, $delivery_country)
+function sequra_checkout_eligible($total, $billing_country, $delivery_country, $purchase_total = null)
 {
     // country_zones uses 165 for Portugal throughout this store.
+    // Keep the existing minimum; the maximum applies to the purchase before shipping/fees.
+    if ($purchase_total === null) $purchase_total = $total;
     return is_numeric($total) && is_finite((float) $total) &&
-        sequra_money_cents($total) >= 5000 && sequra_money_cents($total) <= 300000 &&
+        is_numeric($purchase_total) && is_finite((float) $purchase_total) &&
+        sequra_money_cents($total) >= 5000 && sequra_money_cents($purchase_total) <= 300000 &&
         (string) $billing_country === '165' && (string) $delivery_country === '165';
+}
+
+function sequra_purchase_total($totals)
+{
+    return (float) $totals['TOTALCIVA'] + (float) $totals['TOTAL_GARANTIA'] +
+        (float) $totals['TOTAL_EXTRAS'] - (float) $totals['DESCONTOS'];
+}
+
+function sequra_shipping_amount($purchase_total)
+{
+    $cents = sequra_money_cents($purchase_total);
+    // Outside the requested bands, preserve the store's ordinary shipping rules.
+    if ($cents <= 5000 || $cents > 300000) return null;
+    foreach (array(10000=>5, 25000=>10, 50000=>15, 75000=>20, 100000=>25,
+        150000=>35, 200000=>45, 250000=>55, 300000=>65) as $maximum => $shipping) {
+        if ($cents <= $maximum) return (float) $shipping;
+    }
+    return null;
+}
+
+function sequra_shipping_override($purchase_total, $ordinary_shipping, $payment_type)
+{
+    if (!defined('MP_TP_SEQURA') || (int) $payment_type !== (int) MP_TP_SEQURA) return $ordinary_shipping;
+    $shipping = sequra_shipping_amount($purchase_total);
+    return $shipping === null ? $ordinary_shipping : $shipping;
 }
 
 function sequra_checkout_total($context, $payment_method)
 {
     $fee = (int) $payment_method['metodo_taxa_tipo'] === 1 ?
         (float) $context['fee_base'] * (float) $payment_method['Taxa'] / 100 : (float) $payment_method['Taxa'];
-    return (float) $context['total_without_payment_fee'] + $fee;
+    $total = (float) $context['total_without_payment_fee'];
+    if (isset($context['shipping'], $context['purchase_total'])) {
+        $total += sequra_shipping_override($context['purchase_total'], $context['shipping'], $payment_method['Tipo']) - $context['shipping'];
+    }
+    return $total + $fee;
 }
 
 function sequra_order_eligible($enc_id)
@@ -89,10 +121,11 @@ function sequra_order_eligible($enc_id)
     $db_link = db_opendb_conection($GLOBALS['DB_host'], $GLOBALS['DB_user'], $GLOBALS['DB_pass']);
     $rs = new DataObj;
     $rs->db_open($db_link, $GLOBALS['DB_name'],
-        "SELECT e.TotalDocComIva, e.enc_Pais, e.enc_Pais_ent, mp.Tipo FROM encomendas e " .
+        "SELECT e.TotalDocComIva, e.Portes, e.Taxas, e.enc_Pais, e.enc_Pais_ent, mp.Tipo FROM encomendas e " .
         "INNER JOIN metodos_pagamento mp ON mp.ID=e.Metodo_pagamento WHERE e.ID='" . (int) $enc_id . "' LIMIT 1");
     $eligible = !$rs->EOF() && (int) $rs->db_data['Tipo'] === (int) MP_TP_SEQURA &&
-        sequra_checkout_eligible($rs->db_data['TotalDocComIva'], $rs->db_data['enc_Pais'], $rs->db_data['enc_Pais_ent']);
+        sequra_checkout_eligible($rs->db_data['TotalDocComIva'], $rs->db_data['enc_Pais'], $rs->db_data['enc_Pais_ent'],
+            (float) $rs->db_data['TotalDocComIva'] - (float) $rs->db_data['Portes'] - (float) $rs->db_data['Taxas']);
     $rs->db_close();
     if ($eligible) {
         $rs->db_open($db_link, $GLOBALS['DB_name'], "SELECT ID_Produto, ID_Produto_Pai FROM encomendas_produtos WHERE ID_PAI='" . (int) $enc_id . "' AND Qtd>0");

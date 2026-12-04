@@ -1243,7 +1243,7 @@ function carrinho_purchase()
 					{
 						$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m2_pais);
 						$valor_portes_gratuitos=getPortesGratuitos();
-						if( ($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+						if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 						{
 							$PortesCarrinho=0;
 						}
@@ -1268,12 +1268,13 @@ function carrinho_purchase()
 				}
 			}
 
+			$taxas_incluidas_portes=0;
 			if($GLOBALS['juntar_taxas_aos_portes']==1)
 			{
+				$taxas_incluidas_portes=$taxas;
 				$PortesCarrinho+=$taxas;
 				$taxas=0;
 			}
-
 
 			// VAI VER SE TEM OFERTAS
 			$ofertas=array();
@@ -2264,6 +2265,8 @@ function carrinho_purchase()
 					}
 				}
 
+				$PortesCarrinho=getPortesPagamento($PortesCarrinho, $totalEncomenda, $m_metodopagamento, $sequra_shipping_overridden);
+				if($sequra_shipping_overridden)$PortesCarrinho+=$taxas_incluidas_portes;
 				$tot=$totalEncomenda['TOTALCIVA'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] - $totalEncomenda['DESCONTOS'] + $PortesCarrinho + $taxas;
 
 				if(!$GLOBALS['portes_tem_iva']==1)
@@ -2978,7 +2981,7 @@ function carrinho_purchase()
 							//echo "portes_adicionais=$portes_adicionais($m_metodoenvio,$m_pais)";
 
 							$valor_portes_gratuitos=getPortesGratuitos();
-							if( ($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+							if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 							{
 								$portes_adicionais=0;
 							}
@@ -3026,23 +3029,25 @@ function carrinho_purchase()
 							// Its HTML is emitted below in the original position; no other method's total changes.
 							$sequra_cart_total = null;
 							ob_start();
-							linhas_encomenda($totalEncomenda, $n_enc, $shop, $portes_adicionais, $taxas_adicionais, $sequra_cart_total);
+							linhas_encomenda($totalEncomenda, $n_enc, $shop, $portes_adicionais, $taxas_adicionais, $sequra_cart_total, $sequra_cart_shipping, $m_metodopagamento);
 							$sequra_cart_html = ob_get_clean();
 							$sequra_context = array('total_without_payment_fee'=>$sequra_cart_total - $taxas_adicionais,
+								'shipping'=>$sequra_cart_shipping, 'purchase_total'=>sequra_purchase_total($totalEncomenda),
 								'fee_base'=>$totalEncomenda['TOTALCIVA'], 'billing_country'=>$sequra_billing_country,
 								'delivery_country'=>$sequra_delivery_country);
 							if ((int) $metodoPagamentoObj['Tipo'] === (int) MP_TP_SEQURA &&
                                 (!sequra_method_access_allowed($metodoPagamentoObj) || !sequra_cart_products_eligible() ||
-								!sequra_checkout_eligible($sequra_cart_total, $sequra_billing_country, $sequra_delivery_country)))
+								!sequra_checkout_eligible($sequra_cart_total, $sequra_billing_country, $sequra_delivery_country, $sequra_context['purchase_total'])))
 							{
 								$m_metodopagamento = 0;
 								unset($_POST['m_metodopagamento'], $_SESSION['METODO_PAGAMENTO']);
 								$taxas_adicionais = 0;
 								echo show_alerta2('A seQura não está disponível para esta conta ou encomenda. Selecione outro método de pagamento.');
 								ob_start();
-								linhas_encomenda($totalEncomenda, $n_enc, $shop, $portes_adicionais, 0, $sequra_cart_total);
+								linhas_encomenda($totalEncomenda, $n_enc, $shop, $portes_adicionais, 0, $sequra_cart_total, $sequra_cart_shipping, $m_metodopagamento);
 								$sequra_cart_html = ob_get_clean();
 								$sequra_context['total_without_payment_fee'] = $sequra_cart_total;
+								$sequra_context['shipping'] = $sequra_cart_shipping;
 							}
 						}
 						showLayoutMetodosPagamento($m_metodopagamento, $sequra_context);
@@ -3936,7 +3941,7 @@ function carrinho_small_calcula_total($hide=0)
 				{
 					$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m_pais);
 					$valor_portes_gratuitos=getPortesGratuitos();
-					if( ($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+					if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 					{
 						$PortesCarrinho=0;
 					}
@@ -3947,7 +3952,7 @@ function carrinho_small_calcula_total($hide=0)
 		$valor_portes_gratuitos=getPortesGratuitos();
 		if($valor_portes_gratuitos>0)
 		{
-			if(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+			if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 			{
 				$PortesCarrinho=$total_custos_logisticos;
 			}
@@ -3955,6 +3960,7 @@ function carrinho_small_calcula_total($hide=0)
 		//Se tem voucher oferta portes
 		if($voucher_oferta_portes==1)$PortesCarrinho=0;
 
+		$PortesCarrinho=getPortesPagamento($PortesCarrinho, $totalEncomenda);
 		$Portes_total=$PortesCarrinho;
 
 		//$total = $totalEncomenda['TOTALCIVA'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] + $totalEncomenda['TOTAL_CUSTOSLOGISTICOS']+$Portes_total;
@@ -4246,7 +4252,7 @@ function carrinho_small_visualiza($hide=0)
 				{
 					$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m_pais);
 					$valor_portes_gratuitos=getPortesGratuitos();
-					if( ($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+					if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 					{
 						$PortesCarrinho=0;
 					}
@@ -4262,7 +4268,7 @@ function carrinho_small_visualiza($hide=0)
 		$valor_portes_gratuitos=getPortesGratuitos();
 		if($valor_portes_gratuitos>0)
 		{
-			if(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+			if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 			{
 				$PortesCarrinho=$total_custos_logisticos;
 			}
@@ -4270,6 +4276,7 @@ function carrinho_small_visualiza($hide=0)
 		//Se tem voucher oferta portes
 		if($voucher_oferta_portes==1)$PortesCarrinho=0;
 
+		$PortesCarrinho=getPortesPagamento($PortesCarrinho, $totalEncomenda);
 		$Portes_total=$PortesCarrinho;
 
 
@@ -4496,7 +4503,7 @@ function array_flatten($array)
 	return $return;
 }
 
-function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,&$sequra_cart_total=null)
+function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,&$sequra_cart_total=null,&$sequra_cart_shipping=null,$payment_id=null)
 {
 	global $m_metodoenvio,$m_pais;
 	global $n_voucher, $voucher,$n_saldo_cartao, $saldo_cartao;
@@ -5112,13 +5119,13 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 
 					//echo 'VALOR PARA PORTE GRATUITOS='.($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']);
 
-					if(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']) >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+					if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 					{
 						$PortesCarrinho=$total_custos_logisticos;
 					}
 					if($PortesCarrinho > 0 && $GLOBALS['mostrar_portes_gratuitos_falta_msg']==1 && $valor_portes_gratuitos>0)
 					{
-						$portes_msg_promo = '<span style="color:#137eb6">Faltam '.numberformat($valor_portes_gratuitos-$totalEncomenda['TOTALCIVA']).' para atingir portes gratuitos  (i)</span>';
+						$portes_msg_promo = '<span style="color:#137eb6">Portes gratuitos em compras at&eacute; '.numberformat($valor_portes_gratuitos).' (i)</span>';
 					}
 				}
 
@@ -5266,6 +5273,18 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 				//                     AGORA VAMOS MOSTRAR OS TOTAIS
 				//*******************************************************************************
 				//*******************************************************************************
+				$sequra_cart_shipping=getPortesPagamento($PortesCarrinho+$portes_iva, $totalEncomenda, $payment_id, $sequra_shipping_overridden);
+				if($sequra_shipping_overridden)
+				{
+					$PortesCarrinho=$sequra_cart_shipping;
+					$portes_iva=0;
+					$portes_msg_promo='';
+					if($GLOBALS['mostrar_portes_sem_iva']==1 && $GLOBALS['portes_tem_iva']==1)
+					{
+						$PortesCarrinho=$sequra_cart_shipping/1.23;
+						$portes_iva=$sequra_cart_shipping-$PortesCarrinho;
+					}
+				}
 				if($GLOBALS['juntar_taxas_aos_portes']==1)
 				{
 					$PortesCarrinho+=$taxas;
@@ -6069,6 +6088,19 @@ function generateRandomString($length=10)
 	}
 	return $randomString;
 }
+function getPortesPagamento($ordinary_shipping, $totals, $payment_id = null, &$overridden = false)
+{
+    $overridden = false;
+    if ($payment_id === null) $payment_id = isset($_SESSION['METODO_PAGAMENTO']) ? (int) $_SESSION['METODO_PAGAMENTO'] : 0;
+    if (!defined('MP_TP_SEQURA') || (int) $payment_id <= 0) return $ordinary_shipping;
+    $type = getNomeMetodoPagamentoByTipo_ID((int) $payment_id);
+    if ((int) $type !== (int) MP_TP_SEQURA) return $ordinary_shipping;
+    require_once __DIR__.'/../external_api/pagamentos/pgm_sequra/sequra_lib.php';
+    $purchase = sequra_purchase_total($totals);
+    $overridden = sequra_shipping_amount($purchase) !== null;
+    return sequra_shipping_override($purchase, $ordinary_shipping, $type);
+}
+
 function getPortesCarrinho($metodo_expedicao,$pais,$bd=0,$id_enc=0)
 {
 	if(isset($GLOBALS['portes_personalizados']) && $GLOBALS['portes_personalizados'] == 1)return getPortesCarrinhoPersonalizados($metodo_expedicao,$pais,$bd,$id_enc);

@@ -405,7 +405,7 @@ function carrinho_purchase_reparacoes()
                 $portes = getPortesCarrinho($m_metodoenvio, $m_pais);
                 $valor_portes_gratuitos = getPortesGratuitos();
 
-                if ($totalEncomenda['TOTALCIVA'] >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0)
+                if (round($totalEncomenda['TOTALCIVA'], 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
 				{
                     $portes = 0;
                 }
@@ -1181,7 +1181,7 @@ function carrinho_purchase_reparacoes()
 						$portes = getPortesCarrinho($m_metodoenvio, $m_pais);
 						$valor_portes_gratuitos = getPortesGratuitos();
 
-						if ($totalEncomenda['TOTALCIVA'] >= $valor_portes_gratuitos && $valor_portes_gratuitos > 0) {
+						if (round($totalEncomenda['TOTALCIVA'], 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0) {
 							$portes = 0;
 						}
 					}

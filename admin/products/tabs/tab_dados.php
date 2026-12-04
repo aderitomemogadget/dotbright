@@ -610,7 +610,7 @@
 			echo '<table width="100%" cellspacing="0" cellpadding="4" style="border:solid 1px #ccc"><tr><td>Não pagar portes nem custo logistico do artigo com portes premium.</td></tr></table>';
 		}
 		$valor_portes_gratuitos=getPortesGratuitos();
-		if($valor_portes_gratuitos>0)echo '<table width="100%" cellspacing="0" cellpadding="4" style="border:solid 1px #ccc"><tr><td>PORTES GRATUITOS PARA VALORES SUPERIORES A '.$valor_portes_gratuitos.'</td></tr></table>';
+		if($valor_portes_gratuitos>0)echo '<table width="100%" cellspacing="0" cellpadding="4" style="border:solid 1px #ccc"><tr><td>PORTES GRATUITOS PARA COMPRAS AT&Eacute; '.$valor_portes_gratuitos.'</td></tr></table>';
 
 
 		?></td>

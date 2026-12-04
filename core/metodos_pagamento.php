@@ -175,7 +175,7 @@ function showLayoutMetodosPagamento($metodoPagamento, $sequra_context = null)
                     if (defined('MP_TP_SEQURA') && (int) $tipo === (int) MP_TP_SEQURA &&
                         (!is_array($sequra_context) || !sequra_method_access_allowed($rs->db_data) || !sequra_cart_products_eligible() || !sequra_checkout_eligible(
                             sequra_checkout_total($sequra_context, $rs->db_data),
-                            $sequra_context['billing_country'], $sequra_context['delivery_country'])))
+                            $sequra_context['billing_country'], $sequra_context['delivery_country'], $sequra_context['purchase_total'])))
                     {
                         $rs->db_next();
                         continue;
@@ -415,7 +415,7 @@ function getMetodoPagamentoSequraPayGateway($idMetodo, $totalEncomenda, $idEncom
 
     if (!sequra_order_eligible($idEncomenda))
     {
-        return show_alerta2('A seQura requer uma encomenda de pelo menos 50 EUR e moradas de faturação e entrega em Portugal. Selecione outro método de pagamento.');
+        return show_alerta2('A seQura requer um total de pelo menos 50 EUR, uma compra até 3000 EUR sem portes e moradas de faturação e entrega em Portugal. Selecione outro método de pagamento.');
     }
 
     $payload = sequra_get_order_payload($idEncomenda);

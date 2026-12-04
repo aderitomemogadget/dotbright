@@ -33,7 +33,7 @@
 							<table width="100%" cellpadding=0 cellspacing=0 border=0>
 	                        <tr>
 								<td width="5" height="26"></td>
-								<td width="200" class="new_preto">&nbsp;&nbsp;Valor >=&nbsp;</td>
+								<td width="200" class="new_preto">&nbsp;&nbsp;Valor m&aacute;ximo da compra (portes gratuitos)&nbsp;</td>
 								<td class="new_preto"><input  type="text" name="valor_portes" id="valor_portes" style="WIDTH: 200px"  value="<?php echo $valor_portes;?>" class="form-control" /></td>
 								<td width="5" height="26"></td>
 							</tr>
