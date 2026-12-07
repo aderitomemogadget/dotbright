@@ -123,11 +123,29 @@
 	}
 	if($metodo=='cc')
 	{
+		// Never initialise a card payment for a paid order or a different payment method.
+		$cc_order = new DataObj;
+		$cc_order->db_open($db_link, $GLOBALS['DB_name'], 'SELECT e.Encomenda_Paga,m.Tipo,m.Sandbox FROM encomendas e JOIN metodos_pagamento m ON m.ID=e.Metodo_pagamento WHERE e.ID='.(int)$ID_ENC);
+		$cc_allowed = !$cc_order->EOF() && (int)$cc_order->db_data['Tipo'] === 10 &&
+			(int)$cc_order->db_data['Sandbox'] === 0 && (int)$cc_order->db_data['Encomenda_Paga'] === 0;
+		$cc_order->db_close();
+		if (!$cc_allowed) { dotbright_easypay_card_unavailable((int)$ID_ENC); exit; }
 		$res = gerar_pagamento_CC($AccountId,$ApiKey,$ID_ENC,$TotalDocComIva,$Contacto,$email,$telefone);
-		$sql="INSERT INTO pagamentos_easypay (Tipo,ID_Encomenda,CDate,checkoutId,Resposta1) values ('3','$ID_ENC','".date('Y-m-d H:i:s')."','".$res['id']."','".serialize($res)."')";
-		Runquery($db_link, $GLOBALS['DB_name'], $sql);
-		file_put_contents(dirname(__FILE__) .'/logs/cc_'.date('Y_m_d_h_i_s').'.txt',serialize($res));
-		$url=$res['method']['url'];
+		$url = dotbright_easypay_card_redirect_url($res);
+		$cc_state = $url === null ? 2 : 0;
+		$cc_id = isset($res['id']) && is_string($res['id']) ? $res['id'] : '';
+		$cc_error = $url === null ? json_encode(isset($res['message']) ? $res['message'] : array('Invalid card payment response')) : '';
+		$sql="INSERT INTO pagamentos_easypay (Tipo,ID_Encomenda,CDate,checkoutId,Resposta1,Estado,Erro) values ('3','".(int)$ID_ENC."',NOW(),'".addslashes($cc_id)."','".addslashes(serialize($res))."','$cc_state','".addslashes($cc_error)."')";
+		if (!Runquery($db_link, $GLOBALS['DB_name'], $sql)) {
+			dotbright_easypay_card_unavailable((int)$ID_ENC);
+			exit;
+		}
+		if ($url === null)
+		{
+			Runquery($db_link, $GLOBALS['DB_name'], "UPDATE encomendas e JOIN metodos_pagamento m ON m.ID=e.Metodo_pagamento SET e.Estado='14' WHERE e.ID=".(int)$ID_ENC." AND m.Tipo=10 AND e.Encomenda_Paga=0 AND e.Anulada=0 AND e.Estado IN ('','0','1','5','14','15')");
+			dotbright_easypay_card_unavailable((int)$ID_ENC);
+			exit;
+		}
 
 		//$sql = "UPDATE encomendas SET Ent_atm='".$ref['method']['entity']."',Ref_atm='".$ref['method']['reference']."' WHERE ID='" . $ID_ENC . "'";
 		//$res = Runquery($db_link, $GLOBALS['DB_name'], $sql);
@@ -139,7 +157,9 @@
 					</div>
 			</div>
 		</div><?*/
-		header("location: ".$url);
+		header('Cache-Control: no-store');
+		header('Location: '.$url, true, 303);
+		exit;
 	}
 	//Devolve o estado de um pagamento
 	if($metodo=='status')
@@ -328,6 +348,30 @@
 
 	}
 
+	function dotbright_easypay_card_redirect_url($response)
+	{
+		if (!is_array($response) || !isset($response['status'],$response['id'],$response['method']['type'],$response['method']['url']) ||
+			$response['status'] !== 'ok' || !is_string($response['id']) ||
+			!preg_match('/\A[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z/i',$response['id']) ||
+			!is_string($response['method']['type']) || strtoupper($response['method']['type']) !== 'CC' ||
+			!is_string($response['method']['url'])) return null;
+		$url = $response['method']['url'];
+		if (!filter_var($url,FILTER_VALIDATE_URL) || preg_match('/[\x00-\x20\x7f]/',$url)) return null;
+		$parts = parse_url($url);
+		if (!$parts || strtolower($parts['scheme']) !== 'https' || empty($parts['host']) ||
+			!preg_match('/(?:\A|\.)easypay\.pt\z/i',$parts['host']) || isset($parts['user']) || isset($parts['pass']) ||
+			(isset($parts['port']) && (int)$parts['port'] !== 443)) return null;
+		return $url;
+	}
+
+	function dotbright_easypay_card_unavailable($orderId)
+	{
+		http_response_code(503);
+		header('Content-Type: text/html; charset=utf-8');
+		header('Cache-Control: no-store');
+		echo '<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagamento por cartão indisponível</title><body style="font-family:Arial,sans-serif;max-width:640px;margin:60px auto;padding:24px;line-height:1.6"><h1>Pagamento por cartão indisponível</h1><p>Não foi possível iniciar o pagamento por cartão.</p><p>Se a sua encomenda já foi registada, mantém-se guardada. Contacte-nos com o número <strong>'.(int)$orderId.'</strong> para confirmar o pagamento ou escolher outro método.</p><p><a href="https://www.dotbright.pt/">Voltar à loja</a></p></body></html>';
+	}
+
 	function gerar_pagamento_CC($AccountId,$ApiKey,$ID_ENC=0,$VALOR=0,$c_nome='',$c_email='',$c_telefone='')
 	{
 		$url = 'https://api.prod.easypay.pt/2.0';
@@ -365,18 +409,19 @@
 		curl_setopt($ch, CURLOPT_POST, 1);
 		curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
 		curl_setopt($ch, CURLOPT_POSTFIELDS, $json_string);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);// this should be set to true in production
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_VERBOSE, true);
 		$response = curl_exec($ch);
-		$res = json_decode($response,true);
-
-		if($res['status']=='ok')
-		{
-			$id = $res['id'];
-			$customer_id = $res['customer']['id'];
-			$capture_id = $res['capture']['id'];
-
+		$cc_http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$cc_errno = curl_errno($ch);
+		curl_close($ch);
+		$res = is_string($response) ? json_decode($response,true) : null;
+		if ($cc_errno || !is_array($res) || (!in_array($cc_http,array(200,201),true) &&
+			(!isset($res['status']) || $res['status'] !== 'error'))) {
+			return array('status'=>'error','message'=>array('Card gateway request failed (HTTP '.$cc_http.', transport '.$cc_errno.').'));
 		}
 		return $res;
 	}
