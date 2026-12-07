@@ -47,6 +47,44 @@ function send_email($xmail='', $xassunto='', $xmsg='', $xheaders='', $xtype=1, $
 	}
 }
 
+// Transactional stock confirmations must not depend on a background CLI worker.
+function send_stock_alert_confirmation($to, $subject, $body)
+{
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+    try {
+        if (!class_exists('PHPMailer', false)) {
+            require_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/PHPMailer.php';
+            require_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/Exception.php';
+            require_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/SMTP.php';
+            require_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/OAuth.php';
+        }
+        $mail = new PHPMailer(true);
+        $mail->isSMTP();
+        $mail->CharSet = 'UTF-8';
+        $mail->SMTPDebug = 0;
+        $mail->Timeout = 15;
+        $mail->Timelimit = 20;
+        $mail->SMTPAuth = true;
+        $mail->Host = defined('SMTP_HOST') && SMTP_HOST !== '' ? SMTP_HOST : $GLOBALS['Default_SMTP'];
+        $mail->Username = defined('SMTP_LOGIN') && SMTP_LOGIN !== '' ? SMTP_LOGIN : $GLOBALS['Default_SMTP_login'];
+        $mail->Password = defined('SMTP_PASS') && SMTP_PASS !== '' ? SMTP_PASS : $GLOBALS['Default_SMTP_pass'];
+        $mail->Port = (int)(defined('SMTP_PORTA') && SMTP_PORTA !== '' ? SMTP_PORTA : (!empty($GLOBALS['Default_SMTP_Porta']) ? $GLOBALS['Default_SMTP_Porta'] : (!empty($GLOBALS['Default_SMTP_porta']) ? $GLOBALS['Default_SMTP_porta'] : 587)));
+        $mail->SMTPSecure = defined('SMTPSecure') && SMTPSecure !== '' ? SMTPSecure : ($mail->Port === 465 ? 'ssl' : 'tls');
+        $from = defined('SMTP_EMAIL') && SMTP_EMAIL !== '' ? SMTP_EMAIL : $GLOBALS['Default_SMTP_Email'];
+        $mail->setFrom($from, !empty($GLOBALS['FromName']) ? $GLOBALS['FromName'] : 'Dotbright - loja online');
+        $mail->addAddress($to);
+        $mail->isHTML(true);
+        $mail->Subject = $subject;
+        $mail->Body = $body;
+        $mail->AltBody = html_entity_decode(strip_tags(str_replace(array('<br>', '<br/>', '<br />', '</p>'), "\n", $body)), ENT_QUOTES, 'UTF-8');
+        if (!$mail->send()) throw new RuntimeException($mail->ErrorInfo ?: 'SMTP send failed');
+        return true;
+    } catch (Throwable $e) {
+        error_log('Stock alert confirmation SMTP failed: '.$e->getMessage());
+        return false;
+    }
+}
+
 function send_email_rma($xmail='',$xassunto='',$xmsg='',$xheaders='',$xtype=1)
 {
 	$err=true;
@@ -164,9 +202,13 @@ function send_phpmailer_v2($to, $subject, $message, $headers, $xtype, $attach=ar
 {
 	global $DB_host,$DB_user,$DB_pass,$DB_name,$admin_id;
 	$db_link=db_opendb_conection($DB_host,$DB_user,$DB_pass);
-	$message=str_replace('"','\"',$message);
-	$sql="INSERT INTO email_queue (Email, Subject, Message) values ('$to','$subject','$message')";
+	// Preserve quotes and UTF-8 content without interpolating email text into SQL.
+	$sql="INSERT INTO email_queue (Email, Subject, Message) values (X'".bin2hex($to)."',X'".bin2hex($subject)."',X'".bin2hex($message)."')";
 	$res=Runquery($db_link,$DB_name,$sql);
+	if (!$res) {
+		error_log('Email could not be added to email_queue');
+		return false;
+	}
 
 
 	$path = dirname( __FILE__ ) . '/../core/';

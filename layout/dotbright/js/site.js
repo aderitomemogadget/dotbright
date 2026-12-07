@@ -1129,7 +1129,17 @@ $(document).ready(function()
     'autoDimensions'    :   false
     });
 
-	$('.fancy_stock').live('click', function(){ var href=$(this).attr('href'); $.fancybox({ 'showCloseButton' : false, 'titlePosition' : 'inside', title : true, autoSize : false, modal : false, fitToView : false, content : '<iframe width="100%" height="100%" src="'+href+'"></iframe>', width : 300, maxHeight : 170, scrolling : 'no', type : 'html', onComplete: function() {/* $("#fancybox-wrap").stop().animate({'top':'194px',}, 0); */ $("#fancybox-wrap").css({'z-index':'9999999999999999',}, 0); } }); return false;});
+	$('.fancy_stock').live('click', function(){
+        $.fancybox({
+            type: 'iframe', href: $(this).attr('href'), autoSize: false, fitToView: true,
+            width: Math.min(480, window.innerWidth - 32),
+            height: Math.min(660, window.innerHeight - 48),
+            padding: 0, margin: 16, maxWidth: '100%', maxHeight: '100%',
+            closeBtn: false, wrapCSS: 'db-stock-alert-modal',
+            iframe: { scrolling: 'auto' }
+        });
+        return false;
+    });
     $('.fancy_content').live('click', function(){
         var href=$(this).attr('href');
         $.fancybox({type:'iframe',href:href,autoSize:false,fitToView:true,

@@ -42,9 +42,8 @@
 		include_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/SMTP.php';
 		include_once $GLOBALS['site_shell_url'].'external_api/PHPMailer-master/src/OAuth.php';
 
-		$mail = new PHPMailer(true);
 		try {
-			$mail = new PHPMailer();
+			$mail = new PHPMailer(true);
 			$mail->CharSet = 'UTF-8'; // Charset da mensagem (opcional)
 			$mail->SMTPDebug = 0;                               // Enable verbose debug output
 			$mail->isSMTP();                                    // Set mailer to use SMTP
@@ -54,8 +53,10 @@
 			$mail->Password = $GLOBALS['Default_SMTP_pass'];
 			$mail->From     = $GLOBALS['Default_SMTP_Email'];
 			$mail->FromName = $GLOBALS['FromName'];
-			$mail->SMTPSecure = "tls";
-			$mail->Port=($GLOBALS['Default_SMTP_porta'] ? $GLOBALS['Default_SMTP_porta'] : 587);
+			$mail->Port=(int)(!empty($GLOBALS['Default_SMTP_Porta']) ? $GLOBALS['Default_SMTP_Porta'] : (!empty($GLOBALS['Default_SMTP_porta']) ? $GLOBALS['Default_SMTP_porta'] : 587));
+			$mail->SMTPSecure = defined('SMTPSecure') && SMTPSecure !== '' ? SMTPSecure : ($mail->Port === 465 ? 'ssl' : 'tls');
+			$mail->Timeout = 15;
+			$mail->Timelimit = 20;
 
 			//Recipients
 			$mail->setFrom($GLOBALS['Default_SMTP_Email'],"Dotbright - loja online");

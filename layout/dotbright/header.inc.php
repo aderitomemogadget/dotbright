@@ -801,7 +801,7 @@
 	<?php if(isset($GLOBALS['tem_menu_top']) && $GLOBALS['tem_menu_top'] == 1){?><link rel="stylesheet" href="layout/<?=PROJETO?>/menu/menu_topo_horizontal_v_<?=dumpcache?>.css" type="text/css" media="all" /><?php }?>
 	<link rel="stylesheet" type="text/css" href="<?=SITE_HTTP_URL?>external_api/site/tooltipster/css/tooltipster.bundle.min.css" />
 	<link rel="stylesheet" type="text/css" href="<?=SITE_HTTP_URL?>external_api/slider-revolution/css/settings_v_<?=dumpcache?>.css">
-	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/site-wide-polish.css?v=20261102a">
+	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/site-wide-polish.css?v=20261207c">
 	<script defer src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/site-wide-polish.js?v=20261029a"></script>
 	<script type="text/javascript">
 
@@ -970,6 +970,6 @@
 	<!-- MEGAMENU -->
 	<script src="<?=SITE_HTTP_URL?>external_api/site/megamenu/js/megamenu.js"></script>
 	<!-- FICHEIRO QUE CHAMA TODAS AS FUNCOES -->
-	<script src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/site_v_<?=dumpcache?>.js?ux=20261029b"></script>
+	<script src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/site_v_<?=dumpcache?>.js?ux=20261207c"></script>
 	<!-- MODULOS HTML5 -->
 	<script src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/theme_v_<?=dumpcache?>.js"></script>

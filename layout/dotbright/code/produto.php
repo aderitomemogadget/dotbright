@@ -2158,10 +2158,6 @@ function ficha_p1_final($prods,$labels='')
 			$return .= "<div class='product-gallery-block resp2'>";
 				$return .= "<ul class='product-gallery'>";
 
-								$fundos = ["/layout/dotbright/images/fundo_1.png", "/layout/dotbright/images/fundo_2.png", "/layout/dotbright/images/fundo_3.png"];
-								$fundos_aleatorio = array_rand($fundos);
-								$fundo = $fundos[$fundos_aleatorio];
-
 								for ($figi = 0;$figi < $tam;$figi++)
 								{
 									$gallery_image = $prods['prd_imgs']['img'][$figi];
@@ -2173,10 +2169,7 @@ function ficha_p1_final($prods,$labels='')
 										$gallery_image_med .= (strpos($gallery_image_med, '?') === false ? '?' : '&').'refv='.$reference_version;
 									}
 									// if ($figi == 0) {
-										//ativamos so para os seminovos
-										// if($prods['fam_id'] != '85') $return .= '<li class="item active" data-thumb="'.$prods['prd_imgs']['img_med'][$figi].'" style="background:url('.$fundo.') center center / 90% no-repeat;background-size:auto">';
-										if($prods['fam_id'] == '163') $return .= '<li class="item active" data-thumb="'.$gallery_image_med.'" style="background:url('.$fundo.') center center / 90% no-repeat;background-size:auto">';
-										else $return .= '<li class="item active" data-thumb="'.$gallery_image_med.'">';
+										$return .= '<li class="item active" data-thumb="'.$gallery_image_med.'">';
 										$return .= $label_promo;
 										if ($tam > 1) $return .= '<a href="'.$gallery_image.'" target="_blank" class="fancybox " id="big'.$figi.'" data-fancybox-group="gallery"><img class="zoom" src="'.$gallery_image_med.'" alt="'.rtrim($prods['prod_nome'], '-').'" border="0" /></a>';
 										else $return .= '<a href="'.$gallery_image.'" target="_blank" class="fancybox" id="big'.$figi.'" data-fancybox="gallery"><img class="zoom" src="'.$gallery_image_med.'" alt="'.rtrim($prods['prod_nome'], '-').'" border="0" /></a>';

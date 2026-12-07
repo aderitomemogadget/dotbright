@@ -1109,14 +1109,12 @@ function produto()
 	global $site_http_url,$site_http_ajax_url,$site_lang,$site_shell_url;
 	$db_link=\db_opendb_conection($GLOBALS['DB_host'],$GLOBALS['DB_user'],$GLOBALS['DB_pass']);
 	$prods=\get_produtc_info($_GET['prod_id']);
-	if($prods['fam_id'] == '163')
+	if($prods !== NULL && $prods['fam_id'] == '163' && $prods['prod_precos']['STOCK'] <= 0)
 	{
-		//se o produto que está na familia de usados só pode ser apresentado se tiver stock
-		if($prods['prod_precos']['STOCK']<=0)
-		{
-			$prods = NULL;
-		}
+		// Keep the description and stock alert available, without offering purchase.
+		$prods['prod_precos']['PODE_ENCOMENDAR'] = 0;
 	}
+	$return='';
 	if($prods !== NULL)
 	{
 		$rs_metodos=new DataObj;

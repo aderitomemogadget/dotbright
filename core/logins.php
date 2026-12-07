@@ -654,26 +654,120 @@ function getProdutosNotificacao($email)
     $rs->db_close();
     return $dados;
 }
-function inserirProdutosNotificacao($email, $id_produto)
+function inserirProdutosNotificacao($email, $id_produto, &$resultado = null)
 {
     global $DB_host,$DB_user,$DB_pass,$DB_name;
-    $db_link=db_opendb_conection($DB_host,$DB_user,$DB_pass);
+    $resultado = array('status'=>'error', 'confirmation_sent'=>false);
     $email=filter_var($email, FILTER_VALIDATE_EMAIL);
     $id_produto=filter_var($id_produto, FILTER_VALIDATE_INT);
+    if (!$email || !$id_produto || $id_produto <= 0) return false;
+    $produto = get_produtc_info($id_produto);
+    if (empty($produto['prod_id'])) return false;
+    $db_link=db_opendb_conection($DB_host,$DB_user,$DB_pass);
     $rs=new Dataobj;
-    $sql='SELECT ID_Prod FROM clientes_notificacoes WHERE Email="'.$email.'" AND ID_Prod="'.$id_produto.'"';
-    $rs->db_open($db_link,$DB_name,$sql);
-    if($rs->EOF())
-	{
-        $sql = 'INSERT INTO clientes_notificacoes(ID_Prod,Email) VALUES ("'.$id_produto.'","'.$email.'")';
-        Runquery($db_link,$DB_name,$sql, $params);
-		$produto_url=SITE_HTTP_URL.seo('pages.php?page_id='.$GLOBALS['products_page_id'].'&prod_id='.$id_produto, $id_produto, 2);
-		$body='Novo Pedido de Alerta de Stock:<br><br>';
-		$body .= 'Email:'.$email.'<br>';
-		$body .= '<a href="'.$produto_url.'">Clique para Visualizar o Produto</a><br>';
-		send_email($GLOBALS['Default_notifications_email'],'Novo Pedido Alerta de Stock',$body);
-    }
+    // Hex literals preserve quoted email addresses without interpolating SQL syntax.
+    $email_sql = "X'".bin2hex($email)."'";
+    $where = 'Email='.$email_sql.' AND ID_Prod='.(int)$id_produto;
+    $rs->db_open($db_link,$DB_name,'SELECT ID_Prod FROM clientes_notificacoes WHERE '.$where);
+    $novo = $rs->EOF();
     $rs->db_close();
+    if ($novo) {
+        $sql = 'INSERT INTO clientes_notificacoes(ID_Prod,Email,ENVIADO) VALUES ('.(int)$id_produto.','.$email_sql.',0)';
+    } else {
+        $sql = 'UPDATE clientes_notificacoes SET ENVIADO=0 WHERE '.$where;
+    }
+    if (!Runquery($db_link,$DB_name,$sql)) return false;
+
+    $produto_url=SITE_HTTP_URL.seo('pages.php?page_id='.$GLOBALS['products_page_id'].'&prod_id='.$id_produto, $id_produto, 2);
+    $identificacao = trim(str_replace(array("\r", "\n"), '', $produto['prod_ref']));
+    if ($identificacao === '') $identificacao = 'ID '.(int)$id_produto;
+    $produto_html = 'Produto: '.htmlspecialchars($produto['prod_nome'], ENT_QUOTES, 'UTF-8').'<br>';
+    $produto_html .= 'Referência: '.htmlspecialchars($produto['prod_ref'], ENT_QUOTES, 'UTF-8').'<br>';
+    $produto_html .= 'ID do produto: '.(int)$id_produto.'<br>';
+    $produto_html .= '<a href="'.htmlspecialchars($produto_url, ENT_QUOTES, 'UTF-8').'">Ver descrição do produto</a><br>';
+    if ($novo) {
+        $body='Novo Pedido de Alerta de Stock:<br><br>'.$produto_html;
+        $body .= '<br>Email: '.htmlspecialchars($email, ENT_QUOTES, 'UTF-8').'<br>';
+        if (!send_email($GLOBALS['Default_notifications_email'],'Novo Pedido Alerta de Stock - '.$identificacao,$body)) {
+            error_log('Stock alert: store notification could not be queued; product_id='.(int)$id_produto);
+        }
+    }
+    $confirmacao = stock_alert_confirmation_html($produto, $produto_url, $email);
+    $resultado = array('status'=>$novo ? 'registered' : 'existing', 'confirmation_sent'=>false);
+    $resultado['confirmation_sent'] = send_stock_alert_confirmation($email,'Confirmação do alerta de stock - '.$identificacao,$confirmacao);
+    if (!$resultado['confirmation_sent']) {
+        error_log('Stock alert: customer confirmation SMTP failed; product_id='.(int)$id_produto);
+    }
+    return true;
+}
+function stock_alert_confirmation_html($produto, $produto_url, $email)
+{
+    $nome = htmlspecialchars($produto['prod_nome'], ENT_QUOTES, 'UTF-8');
+    $referencia = htmlspecialchars($produto['prod_ref'], ENT_QUOTES, 'UTF-8');
+    $url = htmlspecialchars($produto_url, ENT_QUOTES, 'UTF-8');
+    $destinatario = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+    $base = rtrim(SITE_HTTP_URL, '/');
+    $logo = htmlspecialchars($base.'/layout/'.PROJETO.'/logos/logo_top_white.png', ENT_QUOTES, 'UTF-8');
+    $site = htmlspecialchars($base.'/', ENT_QUOTES, 'UTF-8');
+    $imagem = !empty($produto['prd_imgm']) ? $produto['prd_imgm'] : '';
+    if ($imagem !== '' && !preg_match('~^(?:https?:)?//~i', $imagem)) $imagem = $base.'/'.ltrim($imagem, '/');
+    $foto = '';
+    if ($imagem !== '') {
+        $imagem = htmlspecialchars($imagem, ENT_QUOTES, 'UTF-8');
+        $foto = '<td width="112" valign="middle" style="width:112px;padding:16px 0 16px 16px;"><img src="'.$imagem.'" alt="'.$nome.'" width="88" height="88" style="display:block;width:88px;height:88px;object-fit:contain;border:0;border-radius:8px;background-color:#ffffff;"></td>';
+    }
+    // Tables and inline styles keep the layout usable in Outlook and webmail.
+    return <<<HTML
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>O seu alerta de stock está ativo · Dotbright</title></head>
+<body style="margin:0;padding:0;background-color:#f3f4f4;color:#242424;font-family:Arial,Helvetica,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#f3f4f4;">Pedido confirmado. Avisamos por email quando o produto voltar a estar disponível.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f4" style="width:100%;background-color:#f3f4f4;">
+<tr><td align="center" style="padding:28px 12px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e8e8e8;border-radius:16px;">
+<tr><td bgcolor="#222222" style="padding:22px 26px;background-color:#222222;border-radius:16px 16px 0 0;border-bottom:3px solid #ef8900;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="left"><a href="{$site}" style="text-decoration:none;color:#ffffff;"><img src="{$logo}" width="150" height="50" alt="Dotbright" style="display:block;width:150px;height:50px;border:0;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:22px;"></a></td>
+        <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:bold;letter-spacing:1px;color:#f5a536;">ALERTA<br>DE STOCK</td>
+    </tr></table>
+</td></tr>
+<tr><td align="center" style="padding:30px 24px 12px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="48" height="48" align="center" valign="middle" bgcolor="#eaf6ef" style="width:48px;height:48px;background-color:#eaf6ef;border-radius:24px;color:#24784c;font-family:Arial,Helvetica,sans-serif;font-size:25px;line-height:48px;">&#10003;</td></tr></table>
+</td></tr>
+<tr><td align="center" style="padding:0 24px 24px;">
+    <h1 style="margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font-size:26px;line-height:34px;letter-spacing:-0.6px;font-weight:bold;color:#242424;">O seu alerta de stock está ativo.</h1>
+    <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;color:#686868;">O seu pedido ficou registado. Avisaremos por email quando este produto voltar a estar disponível.</p>
+</td></tr>
+<tr><td style="padding:0 24px 24px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fafafa" style="width:100%;border:1px solid #e8e8e8;border-radius:12px;background-color:#fafafa;"><tr>
+        {$foto}
+        <td valign="middle" style="padding:20px 16px;font-family:Arial,Helvetica,sans-serif;word-break:break-word;">
+            <p style="margin:0 0 8px;font-size:14px;line-height:22px;font-weight:bold;color:#242424;">{$nome}</p>
+            <p style="margin:0;font-size:12px;line-height:19px;color:#767676;">Referência: {$referencia}</p>
+        </td>
+    </tr></table>
+</td></tr>
+<tr><td align="center" style="padding:0 24px 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#ef8900" style="border-radius:9px;background-color:#ef8900;mso-padding-alt:15px 28px;"><a href="{$url}" style="display:inline-block;padding:15px 28px;border-radius:9px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;font-weight:bold;text-decoration:none;color:#202020;">Ver produto &nbsp;&#8594;</a></td></tr></table>
+</td></tr>
+<tr><td style="padding:0 24px 26px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fff6e9" style="width:100%;background-color:#fff6e9;border-radius:10px;"><tr><td style="padding:16px 18px;font-family:Arial,Helvetica,sans-serif;">
+        <p style="margin:0 0 5px;font-size:12px;line-height:19px;font-weight:bold;color:#875000;">E agora?</p>
+        <p style="margin:0;font-size:12px;line-height:20px;color:#795526;">Não precisa de fazer mais nada. Assim que houver stock, enviamos-lhe um novo aviso.</p>
+    </td></tr></table>
+</td></tr>
+<tr><td align="center" style="padding:20px 24px;border-top:1px solid #eeeeee;font-family:Arial,Helvetica,sans-serif;">
+    <p style="margin:0 0 8px;font-size:12px;line-height:20px;color:#686868;">Obrigado pela preferência.<br><strong style="color:#343434;">Dotbright · telecomunicações</strong></p>
+    <a href="{$site}" style="font-size:12px;line-height:20px;color:#9b5500;text-decoration:none;">www.dotbright.pt</a>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td align="center" style="padding:16px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:17px;color:#858585;word-break:break-word;">Recebeu esta confirmação porque pediu um alerta de stock com o email {$destinatario}.</td></tr></table>
+</td></tr></table>
+</body></html>
+HTML;
 }
 
 function inserirProdutosNotificacaoImgs($email, $id_produto)

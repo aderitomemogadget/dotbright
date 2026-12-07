@@ -1,4 +1,6 @@
 /* Small, site-wide responsive corrections verified on the live storefront. */
+.db-stock-alert-modal .fancybox-skin { border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 24px 80px #00000040; }
+.db-stock-alert-modal .fancybox-inner { border-radius: 18px; }
 
 :root {
   --db-space-1: 4px;
@@ -83,6 +85,32 @@
   font-size: 13px;
 }
 
+/* Centre catalogue select arrows in the taller controls, without sprite offsets. */
+.cat_wrap .chosen-container-single .chosen-single div {
+  width: 28px;
+  pointer-events: none;
+}
+
+.cat_wrap .chosen-container-single .chosen-single div b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  margin: 0;
+  border: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  background: none;
+  color: #767676;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.cat_wrap .chosen-container-single.chosen-with-drop .chosen-single div b {
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+
 .paginacao .product_button,
 .paginacao .product_button_selected,
 .paginacao .product_button_back,
@@ -92,6 +120,30 @@
   margin: 2px;
   border-radius: 8px;
   line-height: 1.2;
+}
+
+/* Keep pagination arrows beside their labels, including Font Awesome SVGs. */
+.paginacao .product_button_back,
+.paginacao .product_button_next,
+.cat_wrap .catalogo_topo_filtros .paginacao .product_button_back,
+.cat_wrap .catalogo_topo_filtros .paginacao .product_button_next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.paginacao .product_button_back :is(svg, i),
+.paginacao .product_button_next :is(svg, i) {
+  position: static;
+  inset: auto;
+  width: 0.65em;
+  height: 1em;
+  flex: 0 0 0.65em;
+  margin: 0;
+  vertical-align: middle;
 }
 
 .catprod_wrap #product_show .prd_d {
