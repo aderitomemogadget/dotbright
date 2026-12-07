@@ -1136,56 +1136,63 @@ function getMetodoPagamentoMBWAYifthenGateway($idEncomenda)
         return $html;
     }
 }
+function normalizarTelefoneMbwayEasypay($telefone)
+{
+    if(!is_string($telefone)) return '';
+    $telefone=str_replace(array(' ','-','(',')'),'',trim($telefone));
+    return preg_match('/\A(?:(?:\+|00)?351)?([0-9]{9})\z/',$telefone,$partes) ? $partes[1] : '';
+}
+
 function getMetodoPagamentoMBWAYeasypay($idEncomenda)
 {
-    $mbway_tel=$_POST['mbway_tel'];
-    if(!$mbway_tel)
+    $mbway_tel=normalizarTelefoneMbwayEasypay(isset($_POST['mbway_tel']) ? $_POST['mbway_tel'] : null);
+    if($mbway_tel === '') return false;
+    $endpoint=SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'].'easypay.php';
+    $query=http_build_query(array('metodo'=>'mbw','mbway_tel'=>$mbway_tel,'id_enc'=>intval($idEncomenda)));
+    if(@file_get_contents($endpoint.'?'.$query) === false)
     {
+        error_log('Checkout MB WAY: resposta Easypay indisponível para a encomenda '.intval($idEncomenda));
         return false;
     }
-    else
-    {
-        $html='<script>
-            var myVMBWAY;
-            function verifica_mbway(id_enc)
+    $html='<script>
+        var limiteMBWAY=Date.now()+5*60*1000;
+        function verifica_mbway(id_enc)
+        {
+            var terminou=false;
+            $.ajax({
+                type: "GET",
+                url: '.json_encode($endpoint).',
+                timeout: 5000,
+                data: { id_enc: id_enc, d: "'.uniqID().'", metodo: "status" }
+            }).done(function(resultado)
             {
-                var dump="'.uniqID().'";
-                var metodo="status";
-
-                $.ajax({
-                    type: "GET",
-                    url: "'.SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'].'easypay.php",
-                    data: { id_enc: id_enc,d:dump,metodo:metodo }
-                }).done(function(resultado)
+                var estado=String(resultado).trim();
+                if(estado === "13")
                 {
-                    if(resultado > 0)
-                    {
-
-                        if(resultado == 1) {$(\'#mb_result\').html("<div style=\"text-align:center;padding:30px;color:#00f;font-size:22px\">Pagamento Cancelado pelo utilizador</div>"); }
-                        if(resultado == 2) {$(\'#mb_result\').html("<div style=\"text-align:center;padding:30px;color:#00f;font-size:22px\">Pagamento Cancelado</div>"); }
-                        if(resultado == 3) {$(\'#mb_result\').html("<div style=\"text-align:center;padding:30px;color:#00f;font-size:22px\">Pagamento Cancelado</div>"); }
-                        if(resultado == 13){$(\'#mb_result\').html("<div style=\"text-align:center;padding:30px;color:#00f;font-size:22px\">Pagamento recebido com sucesso</div>"); }
-
-                        clearTimeout(myVMBWAY);
-                    }
-                    else
-                    {
-                        $(\'#mb_result\').html("Deverá receber em breve o pedido de pagamento na sua aplicação MB WAY.<br>No entanto, aconselhamos a abrir já a aplicação na secção de "ATIVIDADE", pois por vezes o telemóvel não recebe nenhuma notificação.<br>O pagamento irá expirar em 5 minutos.
-Obrigado");
-                    }
-
-                    return true;
-                });
-                myVMBWAY=setTimeout(verifica_mbway, 5000, id_enc);
-            }
-            myVMBWAY=setTimeout(verifica_mbway, 5000,"'.$idEncomenda.'");
-            </script>';
-        if(isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') $html.=file_get_contents(SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'] .'easypay.php?metodo=mbw&mbway_tel='.$mbway_tel.'&id_enc='.$idEncomenda);
-        else $html.=file_get_contents(SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'] .'easypay.php?metodo=mbw&mbway_tel='.$mbway_tel.'&id_enc='.$idEncomenda);
-
-        $html.='<div class="row notify successbox text-center" style="border: solid 3px #ffe082"><span class="alerticon" style="background:url('.SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'].'mbway.jpg) no-repeat center;background-size:64px auto"></span><p><div id="mb_result"><b>Deverá receber em breve o pedido de pagamento na sua aplicação MB WAY. No entanto, aconselhamos a abrir já a aplicação na secção de "ATIVIDADE", pois por vezes o telemóvel não recebe nenhuma notificação. O pagamento irá expirar em 5 minutos.<br>Obrigado<br></b></div></p></div>';
-        return $html;
-    }
+                    $(\'#mb_result\').text("Pagamento recebido com sucesso.");
+                    terminou=true;
+                }
+                else if(estado === "5")
+                {
+                    $(\'#mb_result\').text("O pedido de pagamento expirou. Contacte-nos com o número da encomenda para concluir a compra.");
+                    terminou=true;
+                }
+                else if(estado === "1" || estado === "2" || estado === "3" || estado === "4")
+                {
+                    $(\'#mb_result\').text("Pagamento não concluído. Contacte-nos com o número da encomenda para concluir a compra.");
+                    terminou=true;
+                }
+            }).always(function()
+            {
+                if(terminou) return;
+                if(Date.now() < limiteMBWAY) setTimeout(verifica_mbway,5000,id_enc);
+                else $(\'#mb_result\').text("Ainda não foi possível confirmar o pagamento. Verifique a secção Atividade da aplicação MB WAY. Se precisar de ajuda, contacte-nos com o número da encomenda.");
+            });
+        }
+        setTimeout(verifica_mbway,5000,'.intval($idEncomenda).');
+        </script>';
+    $html.='<div class="row notify successbox text-center" style="border: solid 3px #ffe082"><span class="alerticon" style="background:url('.SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'].'mbway.jpg) no-repeat center;background-size:64px auto"></span><p><div id="mb_result"><b>Abra a aplicação MB WAY e consulte a secção Atividade para autorizar o pedido de pagamento. Se o pedido não aparecer, contacte-nos com o número da encomenda.</b></div></p></div>';
+    return $html;
 }
 function getMetodoPagamentoMBWAYLusopayGateway($idEncomenda)
 {

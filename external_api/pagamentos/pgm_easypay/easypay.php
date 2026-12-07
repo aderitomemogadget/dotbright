@@ -154,6 +154,14 @@
 			$IDb= $rs->db_data['ID'];
 			$Data= $rs->db_data['CDate'];
 			$Estado= $rs->db_data['Estado'];
+			// Only reconcile verified MB WAY attempts; leave card/Multibanco status behaviour intact.
+			require_once $path.'easypay_mbway_sync.php';
+			try {
+				$sync = dotbright_mbw_sync(dotbright_mbw_db(), (int)$ID_ENC, true);
+				if (isset($sync['state'])) $Estado = $sync['state'];
+			} catch (Throwable $e) {
+				error_log('Easypay MB WAY status: order '.(int)$ID_ENC.' '.get_class($e));
+			}
 			/*
 			$responseData=$Resposta1=$rs->db_data['Resposta1'];
 			$dados = json_decode($Resposta1, true);
