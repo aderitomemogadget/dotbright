@@ -2921,7 +2921,7 @@ function dotbright_customer_fixed_price($prod_id)
 	if((int)$prod_id !== 90836) return null;
 	$customer = cliente_logado();
 	if(!$customer || (int)$customer['cli_id'] !== 36) return null;
-	return 1.0; // Final unit price, including VAT, exclusively for customer 36.
+	return 2.0; // Final unit price, including VAT, exclusively for customer 36.
 }
 
 function dotbright_apply_customer_price($prod_id,$price)
