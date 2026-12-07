@@ -853,7 +853,13 @@ function calcula_campanhas($cmps,$total_carrinho)
 	else return $cmps;
 }
 function showSalesPromotions($cmps,$PROD_ID,$valor_antigo=0,$finaliza=0)
-{					
+{
+	// The agreed customer price is final and cannot accumulate campaign discounts.
+	if(dotbright_customer_fixed_price($PROD_ID) !== null)
+	{
+		return array('p_html'=>'', 'p_desc_arr'=>array(), 'p_valor'=>$valor_antigo,
+			'p_desconto'=>0, 'DATAFIMCMP'=>array(), 'IDARR'=>array());
+	}
 	$res=getArrays($PROD_ID, $cmps);
 	$i=0;
 	$res_pos='';

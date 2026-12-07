@@ -693,6 +693,11 @@ function dotbright_margin_regime_notice()
 
 function get_produtc_price_combo($prod_id,$obj_id)
 {
+	return dotbright_apply_customer_price($prod_id, get_produtc_price_combo_catalog($prod_id,$obj_id));
+}
+
+function get_produtc_price_combo_catalog($prod_id,$obj_id)
+{
 	$db_link=\db_opendb_conection($GLOBALS['DB_host'],$GLOBALS['DB_user'],$GLOBALS['DB_pass']);
 	$rs=new DataObj;$rs2=new DataObj;
 	if(isset($prod_id) && $prod_id > 0)
@@ -1779,7 +1784,7 @@ function get_produtc_info($prod_id=0,$prod_obj_id='',$gera_images=1,$id_fam=0,$l
 		//Se ja carreguei os dados deste artigo ao carregar a pagina, vou ler da memoria:
 		global $produtos_pagina;
 		if(!is_array($produtos_pagina))$produtos_pagina=array();
-		if($produtos_pagina[$prod_id]==1 && stream_resolve_include_path($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin') )
+		if((int)$prod_id !== 90836 && $produtos_pagina[$prod_id]==1 && stream_resolve_include_path($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin') )
 		{
 			$prods = unserialize(file_get_contents($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin'));
 		}
@@ -2253,8 +2258,12 @@ function get_produtc_info($prod_id=0,$prod_obj_id='',$gera_images=1,$id_fam=0,$l
 
 				//**********************************************************
 				//grava o array em fx para nao ter de vir de bd
-				file_put_contents($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin',serialize($prods));
-				$produtos_pagina[$prod_id]=1;
+				// Customer-specific prices must never enter the shared product cache.
+				if((int)$prod_id !== 90836)
+				{
+					file_put_contents($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin',serialize($prods));
+					$produtos_pagina[$prod_id]=1;
+				}
 
 				//Atualiza acelerador de pesquisa
 				/*
@@ -2328,7 +2337,7 @@ function get_produtc_info_essentials($prod_id=0,$ignore_img=0)
 		//Se ja carreguei os dados deste artigo ao carregar a pagina, vou ler da memoria:
 		global $produtos_pagina;
 		if(!is_array($produtos_pagina))$produtos_pagina=array();
-		if($produtos_pagina[$prod_id]==1 && stream_resolve_include_path($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin') )
+		if((int)$prod_id !== 90836 && $produtos_pagina[$prod_id]==1 && stream_resolve_include_path($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin') )
 		{
 			$prods = unserialize(file_get_contents($GLOBALS['site_shell_url'].'files/cache/products/p'.$prod_id.'_'.$lingua.'.bin'));
 		}
@@ -2903,6 +2912,35 @@ function retiraiva($valor_original=0,$iva_p=0)
 }
 
 function get_produtc_price($prod_id=0,$prod_obj_id='',$obj='')
+{
+	return dotbright_apply_customer_price($prod_id, get_produtc_price_catalog($prod_id,$prod_obj_id,$obj));
+}
+
+function dotbright_customer_fixed_price($prod_id)
+{
+	if((int)$prod_id !== 90836) return null;
+	$customer = cliente_logado();
+	if(!$customer || (int)$customer['cli_id'] !== 36) return null;
+	return 1.0; // Final unit price, including VAT, exclusively for customer 36.
+}
+
+function dotbright_apply_customer_price($prod_id,$price)
+{
+	if(!is_array($price)) return $price;
+	$fixed = dotbright_customer_fixed_price($prod_id);
+	if($fixed === null) return $price;
+	$vat = isset($price['IVA']) ? (float)$price['IVA'] : 0;
+	$price['PVP'] = !empty($GLOBALS['produtos_com_iva']) ? $fixed / (1 + $vat / 100) : $fixed;
+	$price['PRECO_ANTIGO'] = 0;
+	$price['PROMOCAO'] = 0;
+	$price['obj_promo'] = 0;
+	$price['Promo_descricao'] = '';
+	$price['Promo_data_ini'] = '';
+	$price['Promo_data_fim'] = '';
+	return $price;
+}
+
+function get_produtc_price_catalog($prod_id=0,$prod_obj_id='',$obj='')
 {
 	date_default_timezone_set("Europe/Lisbon");
 	setlocale(LC_TIME,"Portuguese_Standard");
