@@ -10,8 +10,8 @@ function show_multiple_menus($id=0)
     $db_link=\db_opendb_conection($DB_host,$DB_user,$DB_pass);
     $rs=new Dataobj;
     $return='';
-	$cacheVersion=(int)$id === 194 ? '_payments_v3' : '';
-	$cache_filename=SITE_SHELL_URL.'files/tmp/show_multiple_menus_'.$id.'_'.$GLOBALS['site_lang'].$cacheVersion.'.txt';
+	$footerCacheVersion=(int)$id === 194 ? '_columns_2_4' : '';
+	$cache_filename=SITE_SHELL_URL.'files/tmp/show_multiple_menus_'.$id.'_'.$GLOBALS['site_lang'].$footerCacheVersion.'.txt';
 	$gerar='';
 	//$gerar=1;
 
@@ -39,13 +39,7 @@ function show_multiple_menus($id=0)
 				$TipoMenu=$rs->db_data['TipoMenu'];
 				$URL_Nome=$rs->db_data['URL_Nome2'];
 
-				if((int)$id === 194 && (int)$IDb === 260)
-				{
-					ob_start();
-					require __DIR__.'/footer_payment_methods.php';
-					$return .= ob_get_clean();
-				}
-				elseif($TipoMenu == 'familias')
+				if($TipoMenu == 'familias')
 				{
 					// if($total == $a) $return .= show_menu_footer_families($IDb,'col-sm-2');
 					// else $return .= show_menu_footer_families($IDb);
@@ -236,7 +230,11 @@ function show_menu_footer_w($id=0,$nomargin='col-sm-2')
 		/* if($nomargin) $return='<div class="col-xs-4 col-md-3 bottom_blocos '.$nomargin.'" style="padding-right:0">';
 		else  */
 		if($class=='block_contact_infos') $return='<section id="'.$class.'" "><div>';
-		else $return='<section id="'.$class.'" class="footer-block col-xs-12 col-sm-3">';
+		else
+		{
+			$columnClass=(int)$id === 258 ? 'col-sm-2' : ((int)$id === 260 ? 'col-sm-4' : 'col-sm-3');
+			$return='<section id="'.$class.'" class="footer-block col-xs-12 '.$columnClass.'">';
+		}
 
 		if($URL_Nome) $return .= '<h4>'.$URL_Nome.'</h4>';
 
