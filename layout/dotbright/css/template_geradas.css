@@ -17,7 +17,7 @@ header .footer{position:relative;z-index:4;width:100%;min-height:60px;height:60p
 .footer-container #footer h4{font-size:16px;font-weight:500;color:#fff;margin:0px 0px 14px 0px;font-weight:700;padding:10px 0}
 #footer{padding-top:20px}
 .footer-container #footer ul li a{font-size:12px;color:#FFF}
-.footer-container #footer ul li{padding-bottom:0px;font-size:11px}
+.footer-container #footer ul li{padding-bottom:0px;font-size:11px;width: 100%;max-width: 100%;}
 .prd_d .prd_title a{text-align:center;font-size:12px;color:#232323;font-weight:400}
 .prd_d .prd_title a:first-letter{text-transform:uppercase}
 .prd_d .prdprice_n div.price{font-size:22px;color:#000;font-weight:650}
@@ -1021,6 +1021,7 @@ width:100%}
 /*nav.powerlistmenu div.drawer div.breadcrumb{position:relative;padding:10px;border-bottom:1px solid #FFF;background:#000;font-weight:100;cursor:pointer;text-align:left;color:#fff;line-height:20px;margin-bottom:10px;text-transform:uppercase;font-size:12px;display:inline-block;width:100%;max-width:max-content;height:auto;border-radius:0;font-weight:600}*/
 
 #footer #footer_redes{display:block !important;margin:10px 0 !important}
+#footer #footer_redes li{width: auto;}
 
 .chosen-container .chosen-results li{width:100%;max-width:100%}
 .fancybox-inner .row{margin:0}
