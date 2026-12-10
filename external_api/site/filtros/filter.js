@@ -305,6 +305,14 @@ function constroi_filtros()
 function setProducts()
 {
 	if(typeof products == 'undefined') {products=[];}
+	// During a partial deployment the browser may still have the older module.
+	// Only use the DB-backed API when both methods are available.
+	var catalogFilters = window.DotbrightCatalogFilters;
+	if (!catalogFilters || typeof catalogFilters.prepare !== 'function' || typeof catalogFilters.apply !== 'function') catalogFilters = null;
+	if (catalogFilters) {
+		try { catalogFilters.prepare(products); }
+		catch (error) { catalogFilters = null; }
+	}
 
 	sortBy=sortBy ? sortBy : $('#product_sort').val() ;
 	rowsPerPage=rowsPerPage ? rowsPerPage:$('#f_visualizacao option:selected').val();
@@ -511,6 +519,12 @@ function setProducts()
 			}
 		}
 	});
+	if (catalogFilters) {
+		try {
+			filterdProducts = catalogFilters.apply(filterdProducts, products);
+			filterdProducts2 = filterdProducts.slice();
+		} catch (error) { /* Keep the product listing available if the optional module fails. */ }
+	}
 	// get the amount of results
 	var totalResults=filterdProducts.length;
 	if(totalResults > 0)
@@ -794,14 +808,7 @@ function setProducts()
 	if(countCellData > 0 && pageProducts.length > 0) // IF EXIST CONTENT
 	{
 		$('#product_show').html(cell);
-		$(".prodby").live('click', function()
-		{
-			var prodid=$(this).children('input[name="prodid"]').val();
-			var prodfiltros=$(this).children('input[name="prodfiltros"]').val();
-			var qtd=1;
-			if(prodfiltros) window.open(SITE_HTTP_URL+prodfiltros,'_self');
-			else adicionarCarrinhoProduto(prodid,qtd);
-		});
+		// site.js registers the delegated cart handler once, including new cards.
 		displayFilters2(filterdProducts2);
 	}
 	else

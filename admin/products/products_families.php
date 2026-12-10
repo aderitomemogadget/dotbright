@@ -176,6 +176,8 @@
 	<?php }?>
 	<link rel="stylesheet" type="text/css" href="avancada/chosen2.css" />
 	<link rel="stylesheet" type="text/css" href="avancada/sa.css" />
+	<link rel="stylesheet" href="products-families-layout.css?v=<?=filemtime(__DIR__.'/products-families-layout.css')?>">
+	<script defer src="products-families-layout.js?v=<?=filemtime(__DIR__.'/products-families-layout.js')?>"></script>
 	<script language="JavaScript">
 	if(document.getElementById)
 	{
@@ -267,6 +269,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 			$SEO_img = $rs->db_data["SEO_img"];
 			$ICON_img = $rs->db_data["ICON_img"];
 			$prod_txt1 = $rs->db_data["prod_txt1"];
+			$catalogo_config = $rs->db_data;
 			$rs->db_close();
 		}
 
@@ -292,7 +295,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 		if(isset($id_org) && $id_org > 0) $ID_ORG = $id_org;
 		elseif($_GET['ID']==$_GET['ID_ORG']) $ID_ORG = $id_org;
 		?>
-		<form name="form" method="post" action="products_families_trata.php?prev=0&ID=<?=$ID?>&ID_ORG=<?=$ID_ORG?>&task_form=<?=$task_form?>&dump=<?php echo uniqID("")?>" enctype="multipart/form-data" accept-charset="UTF-8">
+		<form class="db-family-editor" name="form" method="post" action="products_families_trata.php?prev=0&ID=<?=$ID?>&ID_ORG=<?=$ID_ORG?>&task_form=<?=$task_form?>&dump=<?php echo uniqID("")?>" enctype="multipart/form-data" accept-charset="UTF-8">
 		<input type="hidden" name="m_lang" value="<?=$admin_lang;?>" />
 		<input type="hidden" name="slashes" value="'" />
 		<input type="hidden" name="tab_a" value="0" />
@@ -316,6 +319,8 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 				<table height="20" border=0 cellspacing=0 cellpadding=0>
 				<tr>
 				<td width="120" bgcolor="#6699CC" align="center" class="branco" onClick="showmenu_prod('sub1','pinta1')" style="border-radius: 5px 5px 0px 0px;cursor:pointer" id="pinta1"><? echo write_lang('key_categoria','CATEGORIA')?></td>
+				<td><img src="cm_fill.gif" width="8" height="1"></td>
+				<td width="120" bgcolor="#6699CC" align="center" class="branco" onClick="showmenu_prod('sub5','pinta5')" style="border-radius: 5px 5px 0px 0px;cursor:pointer" id="pinta5">Site</td>
 				<?php
 				// IMAGEM DA FAMILIA
 				if(isset($fam_conf) && $fam_conf['tem_imagens']){?>
@@ -327,7 +332,6 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 				if(isset($fam_conf) && $fam_conf['tem_caract']){?>
 				<td><img src="cm_fill.gif" width="8" height="1"></td>
 				<td width="120" bgcolor="#6699CC" align="center" class="branco" onClick="showmenu_prod('sub3','pinta3')" style="border-radius: 5px 5px 0px 0px;cursor:pointer" id="pinta3"><? echo write_lang('key_caracteriticas','CARACTERÍSTICAS')?></td><td><img src="cm_fill.gif" width="8" height="1"></td>
-				</tr>
 				<?php }?>
 
 				<td><img src="cm_fill.gif" width="8" height="1"></td>
@@ -336,9 +340,26 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 
 				</table>
 
-				<div style="position:relative; width: 100%; display:none;" class="submenu" id="sub1">
+				<div style="position:relative; width: 100%; display:none;" class="submenu" id="sub5">
+				<fieldset class="db-family-catalog-header">
+					<legend>Cabeçalho do catálogo</legend>
+					<p>Defina o conteúdo desta categoria no idioma selecionado. Cada campo vazio herda o conteúdo da categoria ascendente mais próxima, no mesmo idioma. O conteúdo próprio tem prioridade.</p>
+					<input type="hidden" name="catalogo_header_present" value="1">
+					<label for="catalogo_titulo">Título</label>
+					<input type="text" class="form-control" name="catalogo_titulo" id="catalogo_titulo" maxlength="255" placeholder="Usar o nome da categoria" value="<?=dotbright_catalog_header_escape(isset($catalogo_config['catalogo_titulo']) ? $catalogo_config['catalogo_titulo'] : '')?>">
+					<label for="catalogo_texto">Texto de apresentação</label>
+					<textarea class="form-control" name="catalogo_texto" id="catalogo_texto" rows="4" maxlength="10000"><?=dotbright_catalog_header_escape(isset($catalogo_config['catalogo_texto']) ? $catalogo_config['catalogo_texto'] : '')?></textarea>
+					<label for="catalogo_banner">Imagem de banner</label>
+					<?php $catalogo_banner_url = dotbright_catalog_banner_url(isset($catalogo_config['catalogo_banner']) ? $catalogo_config['catalogo_banner'] : ''); ?>
+					<img id="db-catalog-banner-preview" class="db-family-banner-preview" style="width:auto;height:auto;max-width:min(100%,640px);max-height:180px;object-fit:contain;margin:8px 0 12px" alt="Pré-visualização do banner" data-original="<?=dotbright_catalog_header_escape($catalogo_banner_url)?>" <?php if($catalogo_banner_url !== '') { ?>src="<?=dotbright_catalog_header_escape($catalogo_banner_url)?>"<?php } else { ?>hidden<?php } ?>>
+					<input type="file" name="catalogo_banner" id="catalogo_banner" accept="image/jpeg,image/png,image/webp,image/gif">
+					<small>JPG, PNG, WebP ou GIF, até 8 MB. Proporção recomendada: 1600 × 480 px.</small>
+					<?php if ($catalogo_banner_url !== '') { ?><label class="db-family-banner-remove"><input type="checkbox" name="catalogo_banner_apagar" value="1"> Remover o banner atual</label><?php } ?>
+				</fieldset>
+				</div>
 
-				<table width="100%" border=0 cellpadding="2" cellspacing=0 bgcolor="#F6F6F6" class="border1">
+				<div style="position:relative; width: 100%; display:none;" class="submenu" id="sub1">
+				<table width="100%" border=0 cellpadding="2" cellspacing=0 bgcolor="#F6F6F6" class="border1 db-family-fields">
 				<tr>
 					<td>&nbsp;</td>
 					<td></td>
@@ -349,7 +370,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 				<tr>
 					<td>&nbsp;</td>
 					<td class="preto">ATIVAR</td>
-					<td align="left" class="preto"><input name="visivel" type="checkbox" value="1" <?php if($visivel) echo ' checked="checked"'; ?> /> <? echo write_lang('key_tornar_categoria_visivel','Tornar categoria visível')?></td>
+					<td align="left" class="preto"><label class="db-family-check"><input name="visivel" type="checkbox" value="1" <?php if($visivel) echo ' checked="checked"'; ?> /> <? echo write_lang('key_tornar_categoria_visivel','Tornar categoria visível')?></label></td>
 					<td>&nbsp;</td>
 				</tr>
 
@@ -359,7 +380,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 				<tr>
 				<td>&nbsp;</td>
 				<td>REPARAÇÕES</td>
-				<td align="left" class="preto"><input name="download" type="checkbox" value="1" <?php if($download) echo ' checked="checked"'; ?>> Família das reparações</td>
+				<td align="left" class="preto"><label class="db-family-check"><input name="download" type="checkbox" value="1" <?php if($download) echo ' checked="checked"'; ?>> Família das reparações</label></td>
 				<td>&nbsp;</td>
 				</tr>
 
@@ -401,8 +422,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 					if ($ID_Integracao > 0)
 					{
 
-						echo '<div style="float:left;width:100px;height:30px;line-height:30px">SAGE ID = '.$ID_Integracao.'</div>';
-						echo '<div style="float:left;height:30px"><input class="form-control" type="text" name="cabecalho" style="width:100%;background:#EEE" readonly="readonly" maxlength="255" value="'.$C.'" /></div>';
+						echo '<div class="db-family-name"><input class="form-control" type="text" name="cabecalho" readonly="readonly" maxlength="255" value="'.$C.'" /><span class="db-family-integration">SAGE ID = '.$ID_Integracao.'</span></div>';
 					}
 					else echo '<input class="form-control" type="text" name="cabecalho" style="width:100%" maxlength="255" value="'.$C.'" />';
 
@@ -743,7 +763,7 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 			</tr>
 			</table>
 			<table width="100%" height="5px" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table>
-			<table width="100%" class=p1 border=0 cellspacing=0 cellpadding=0>
+			<table width="100%" class="p1 db-family-actions" border=0 cellspacing=0 cellpadding=0>
 			<tr>
 				<td class="t1" valign="middle" align="center"><input class="btn btn-primary" type="submit" name="Submit" value=" <?=$task_button;?> "> <input class="btn btn-secondary" type="button" name="cancelar" value="<? echo write_lang('key_cancelar','Cancelar')?>" onClick="window.open('list.php','_self');"></td>
 			</tr>
@@ -755,20 +775,15 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 
 		if($task_form == "altera")
 		{
-			$rs->db_open($db_link,$DB_name,"SELECT ID,Ordem,visivel,Desconto,MargemCli  FROM products_families WHERE ID_ORG=$ID ORDER BY Ordem ASC");
+			$rs->db_open($db_link,$DB_name,"SELECT ID,Ordem,visivel,Desconto,MargemCli  FROM products_families WHERE ID_ORG=$ID ORDER BY (visivel > 0) DESC, Ordem ASC, ID ASC");
 			if(!$rs->EOF())
 			{?>
-			<form action="reordena2.php" method="post"><input type="hidden" name="url_return" value="products_families.php?ID=<?=$ID?>&ID_ORG=<?=$ID_ORG?>&total_prods=<?=$total_prods?>&checkshowimages=<?=$checkshowimages?>">
-			<table class="new_quadros" width="100%" border=0 cellspacing=0 cellpadding="0" align="center">
-			<tr>
-				<td>
-					<table class="titulo_janela" width="100%" height="40px" cellspacing="0" cellpadding="5" border="0">
-					<tr>
-						<td width="15" align="center"></td>
-						<td width="20" align="center" >ID</td>
-						<td class="branco"> <? echo 'SUB-';?><? echo write_lang('key_categorias','Categories')?></td>
-					</tr>
-					</table>
+			<form class="db-family-children" action="reordena2.php" method="post"><input type="hidden" name="url_return" value="products_families.php?ID=<?=$ID?>&ID_ORG=<?=$ID_ORG?>&total_prods=<?=$total_prods?>&checkshowimages=<?=$checkshowimages?>">
+			<div class="dbf-children-heading"><h2>Subcategorias</h2><p>Gere as famílias dentro desta categoria e define a ordem de apresentação.</p></div>
+			<div class="dbf-children-scroll" role="region" aria-label="Subcategorias" tabindex="0">
+			<table class="dbf-children-table">
+			<thead><tr><th scope="col">ID</th><th scope="col">Subcategoria</th><th scope="col">Desconto</th><th scope="col">Margem</th><th scope="col">Visibilidade</th><th scope="col">Ações</th><th scope="col">Ordem</th></tr></thead>
+			<tbody>
 					<?php
 					$count = 0;
 					while(!$rs->EOF())
@@ -790,33 +805,22 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 						if($visivel==0)$cor_url='style="color:#ccc"';
 
  						?>
-						<table width="100%" style="height: 32px;" border=0 cellspacing=0 cellpadding=0 class="grid <?=$class?>">
-						<tr onMouseOver="this.style.backgroundColor='#DBE7F1'" onMouseOut="this.style.backgroundColor='<?=$cor;?>'">
 						<tr>
-							<td width="15" align="center"></td>
-							<td width="20" align="center" class="preto"><?=$codigo?></td>
-							<td class="preto"><a <?=$cor_url?> href="products_families.php?ID=<?=$rs->db_data["ID"];?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&Nivel=<?=$Nivel+1;?>">&nbsp;<? if($cabecalho) echo htmlentities_b($cabecalho); else echo "[Editar]"?></a></td>
-							<?php if($desconto > 0){?> <td width="80" class="desconto<?=$n?>"><?=$desconto?> %</td> <? }else{?> <td width="20" class="desconto<?=$n?>">&nbsp;</td> <td width="4" align="right">&nbsp;</td><?php }?>
-							<td width="30" align="center" bgcolor="<?=$cor;?>"><?=$margem;?></td>
-							<td width="30" align="center" bgcolor="<?=$cor;?>"><img src="<?php echo ($visivel == 1 ? 'ok.png' : 'hidden.png')?>" border="0" /></td>
-							<td width="30" align="center" bgcolor="<?=$cor;?>"><a class="italico" href="products_families.php?ID=<?=$rs->db_data["ID"]?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&task=duplicar"><img title="<? echo write_lang('key_duplicar_pagina','Duplicar Página')?>" src="duplicate.png" border=0></a></td>
-							<td width="30" align="center" bgcolor="<?=$cor;?>"><a class="italico" href="products_families.php?ID=<?=$rs->db_data["ID"]?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&task=apagar"><img title="<? echo write_lang('key_apagar_pagina','Apagar Página')?>" src="del2.png" border=0></a></td>
-							<td class="ordem<?=$n?>"><input class="ordem" type=text name="chk_<?=$codigo?>" value="<?=$ordem?>"></td>
+							<td class="dbf-child-id"><?=$codigo?></td>
+							<td class="dbf-child-name"><a href="products_families.php?ID=<?=$rs->db_data["ID"];?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&Nivel=<?=$Nivel+1;?>"><? if($cabecalho) echo htmlentities_b($cabecalho); else echo "[Editar]"?></a></td>
+							<td><?=$desconto > 0 ? $desconto.' %' : '—'?></td>
+							<td><?=$margem;?></td>
+							<td><span class="dbf-child-status <?=$visivel == 1 ? 'is-visible' : 'is-hidden'?>"><?=$visivel == 1 ? 'Visível' : 'Oculta'?></span></td>
+							<td><div class="dbf-child-actions"><a href="products_families.php?ID=<?=$rs->db_data["ID"]?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&task=duplicar">Duplicar</a><a class="dbf-child-delete" href="products_families.php?ID=<?=$rs->db_data["ID"]?>&ID_ORG=<?=$ID;?>&ID_ORG_ANT=<?=$ID_ORG?>&task=apagar">Apagar</a></div></td>
+							<td><input class="ordem" type="text" name="chk_<?=$codigo?>" value="<?=$ordem?>" aria-label="Ordem da subcategoria <?=$codigo?>"></td>
 						</tr>
-						</table><?
+						<?
 						$rs->db_next();
 						$count++;
 					}
 					$rs->db_close();?>
-				</td>
-			</tr>
-			</table>
-			<table width="100%" height="5px" border=0 cellspacing=0 cellpadding=0><tr><td></td></tr></table>
-			<table width="100%" class=p1 border=0 cellspacing=0 cellpadding=0>
-			<tr>
-				<td class="t1" valign="middle" align="center"><input class="btn btn-primary" type="submit" name="Reordenar" value="<? echo write_lang('key_reordenar','Reordenar')?> <? echo 'SUB-';?><? echo write_lang('key_categorias','Categories')?>"></td>
-			</tr>
-			</table>
+			</tbody></table></div>
+			<div class="dbf-children-footer"><span><?=$count?> <?=$count == 1 ? 'subcategoria' : 'subcategorias'?></span><input class="btn btn-primary" type="submit" name="Reordenar" value="<? echo write_lang('key_reordenar','Reordenar')?> subcategorias"></div>
 			</form>
 			<img src="../images/bsh.png" width="100%" height="30px"><?
 			}
@@ -1262,5 +1266,26 @@ window.onload =function(){<? if($t1 && $t2){?>showmenu_prod('<?=$t1?>','<?=$t2?>
 <script type="text/javascript">
 $(".form-control4").chosen({disable_search_threshold: 10, no_results_text: "Não foram encontrados resultados!",width: "300px",enable_new_filter:false});
 $(".form-control6").chosen({disable_search_threshold: 10, no_results_text: "Não foram encontrados resultados!",enable_new_filter:false});
+// Preview remains local until the form is saved.
+(function () {
+    var input = document.getElementById('catalogo_banner');
+    var preview = document.getElementById('db-catalog-banner-preview');
+    var objectUrl;
+    if (!input || !preview || !window.URL) return;
+    input.addEventListener('change', function () {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (input.files.length) {
+            objectUrl = URL.createObjectURL(input.files[0]);
+            preview.src = objectUrl;
+            preview.hidden = false;
+            var remove = input.form.querySelector('[name="catalogo_banner_apagar"]');
+            if (remove) remove.checked = false;
+        } else {
+            var original = preview.getAttribute('data-original');
+            preview.hidden = !original;
+            if (original) preview.src = original; else preview.removeAttribute('src');
+        }
+    });
+}());
 </script>
 <?php include "../layout/bottom.inc.php";?>

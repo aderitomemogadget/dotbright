@@ -1,0 +1,157 @@
+ATUALIZAÇÃO LOCAL DO CATÁLOGO E BO — 10/12/2026
+
+ESTADO
+Preparação local em dotbright; sem publicação, push, commit ou execução de SQL real.
+Base de produção: e732eca. Referência de testes: 37361fb. Ambos estavam limpos.
+Fonte local: ../dotbright2. Integração por diferenças específicas nos ficheiros existentes.
+Produção: DB dotbright; testes: DB dotbright_dev2. Estruturas comparadas a partir das imagens fornecidas.
+Os três campos catalogo_titulo, catalogo_texto e catalogo_banner já existem em produção.
+Não é necessário DDL adicional nas tabelas examinadas. SQL de conteúdo apresentado apenas no chat.
+
+ÂMBITO
+Cartões responsivos, filtros com associações reais e metadados por idioma, cabeçalho de categoria,
+separador Site e layout das categorias no BO, ficha de seminovos e cartões relacionados.
+O grau e bateria visuais do cartão usam os metadados do título no feed, como em testes;
+os filtros laterais provêm exclusivamente das associações filters_products.
+Mantidos OR dentro de um grupo e AND entre grupos; removido o handler de carrinho duplicado.
+Uma versão antiga ou falha do módulo opcional de filtros não interrompe a renderização dos produtos.
+
+PRESERVAÇÃO DE PRODUÇÃO
+Mantidos inicialização de $result, proteção de palavras vazias em strong_words(), estilos globais
+de dezembro, gestão de memória de produtos, preços por cliente, regime de margem e widgets seQura.
+Sem alterações em site.js, configurações de DB/imagens, checkout, pagamentos, SMTP,
+core/loja.php ou admin/layout/body.inc.php. O ficheiro de apresentação em conf não contém credenciais.
+Não transportadas as alterações de imagens partilhadas nem as alterações independentes de reparações.
+Não alterado product-page-polish.css: as diferenças da origem abrangiam também outros produtos/chat.
+Na criação de categorias integradas as correções locais de extensões e propagação do resultado da
+tradução, necessárias para guardar os campos e reportar falhas sem apagar texto legado oculto.
+
+DB — CONTEÚDOS
+Página 2: template 16, registo templates_lang do idioma pt, confirmado nos dois ambientes.
+Campo a alterar: Texto1. Preservar Texto2, Texto3 e Texto4 e o restante HTML do Texto1.
+Inserir [callfunction(catalogo_banner)] antes de [callfunction(filtros_mobile)], seguido de clear.
+Inserir [callfunction(catalogo_titulo_texto)] imediatamente após <div class="catprod_wrap">.
+As funções PHP têm de existir antes da ativação destas chamadas na DB.
+Conteúdo de testes: categoria 7 / pt / SEMINOVOS / título Seminovos /
+texto Equipamentos 100% funcionais / banner 7_catalogo_pt_1b4bfdbed14b5fc0.png.
+Categoria 163 / Seminovos & Oportunidades: filha visível da 7; campos vazios para herança.
+Correspondência em produção confirmada por ID, nome, idioma e hierarquia, não apenas por ID.
+Não copiar produtos, preços, stock, clientes, encomendas nem associações de filtros de testes.
+
+IMAGEM
+Único upload preparado localmente: files/products_families/7_catalogo_pt_1b4bfdbed14b5fc0.png.
+Origem: https://dev3.memogadget.com/dotbright2/files/products_families/7_catalogo_pt_1b4bfdbed14b5fc0.png
+Obtido com HTTP 200, image/png; conteúdo validado por getimagesize: 2170 x 619, 1 137 729 bytes.
+SHA256: 2132ccd370767b7a3b685c4d71944937579a42bacd587ca2f165b980c1d3d1c9.
+Sem colisão no destino local. Existência/colisão, permissões e URL final no servidor online pendentes.
+Não copiados outros uploads nem caches de testes.
+
+CACHES E ASSETS
+Feeds novos: json_r_db3_ e json_m_db3_, para não reutilizar feeds antigos sem metadados.
+Mantida a configuração própria de imagens e URLs de produção.
+Não existe .htaccess raiz versionado que permita confirmar a regra de resolução _v_ no servidor.
+Para os dois JS alterados, o header usa agora filter.js e bloco_produto.js diretamente, com
+?v=filemtime(...), evitando depender dessa regra. catalog-filters.js e os CSS usam também filemtime.
+Os estilos do BO já usam filemtime no header existente. Não alterado dumpcache global.
+A ficha de seminovos carrega os seus assets com filemtime, mantendo as restantes fichas.
+
+VALIDAÇÕES LOCAIS REALIZADAS
+PHP 8.0.30, short_open_tag=1: sintaxe dos PHP de aplicação alterados/adicionados.
+tests/catalog_filters.php: associações, traduções, ordenação, deduplicação, ausência de inferências.
+tests/catalog_header.php: herança por campo/idioma, ciclos, tradução ausente, pai ausente,
+escape de conteúdo, separação das funções, gravações antigas e preservação do texto legado.
+tests/seminovo_detail.php: grau, limites de bateria, garantia real, JSON seguro, outros produtos.
+tests/catalog_upload.cjs + catalog_upload.php: multipart real num servidor PHP local, PNG válido,
+limite 8 MB, script disfarçado, preservar/substituir/remover banner e limpeza numa falha da DB simulada.
+tests/catalog_ui.cjs: Edge headless, renderer setProducts real com dependências externas simuladas;
+OR/AND, pesquisa, preço, ordenação, paginação, favoritos, alerta de stock, uma unidade por clique,
+compatibilidade com módulo antigo/falha, BO preserva campos/form owner, tabs e preview limitado,
+seminovos preservam ficha técnica e ação de compra. Sem erros JavaScript não tratados.
+Sem overflow horizontal nas fixtures a 1440, 900 e 390 px; BO a 1200 e 390 px.
+Capturas em C:/Users/joaoc/.codex/visualizations/2026/12/10/01a260e9-d166-7941-8081-d50e672a6c6f/.
+Estas capturas têm dados/imagens de demonstração e não representam uma validação da DB real.
+
+COMO REPETIR
+C:/xampp/php/php.exe -d short_open_tag=1 tests/catalog_filters.php
+C:/xampp/php/php.exe -d short_open_tag=1 tests/catalog_header.php
+C:/xampp/php/php.exe -d short_open_tag=1 tests/seminovo_detail.php
+node tests/catalog_upload.cjs
+PLAYWRIGHT_PATH deve apontar para playwright ou playwright-core instalado fora do projeto.
+node tests/catalog_ui.cjs
+PHP_BINARY permite escolher o PHP para as fixtures HTTP/browser. CATALOG_SCREENSHOTS é opcional.
+Não enviar tests/ ou este relatório como ficheiros de aplicação para o servidor público.
+
+LIMITAÇÕES E PRÉ-REQUISITOS PARA PUBLICAÇÃO
+Não houve ligação direta às bases reais; o Dev Gateway devolveu USER_NOT_LOGGED_IN.
+Estruturas e conteúdos reais confirmados apenas pelas capturas fornecidas pelo utilizador.
+Faltam medir os filtros e contagens com as associações reais, identificar eventuais traduções
+duplicadas, validar o HTML completo do template e testar a página integrada com a DB real.
+A simulação de ajax_prod_info não prova a resposta real desse endpoint nem preços personalizados.
+Upload testado no PHP local; limites do servidor/proxy, permissões e gravação no BO real pendentes.
+Confirmar versão de PHP do servidor e executar lint com a mesma versão antes de publicar.
+Confirmar exibição integrada com os estilos globais mais recentes, slider de preço,
+menus móveis, galeria, favoritos autenticados, stock e pagamento seQura já existentes.
+O banner permanece sem associação na DB de produção até execução aprovada do SQL.
+
+PLANO DE PUBLICAÇÃO — APENAS APÓS VALIDAÇÃO E APROVAÇÃO
+1. Revalidar HEAD/ficheiros no servidor para não perder alterações posteriores a esta preparação.
+2. Guardar backup fora da área pública de cada ficheiro substituído; registar os hashes atuais.
+3. Exportar só os registos afetados de templates_lang (16/pt) e products_families_lang (7/pt),
+   incluindo estrutura e valores anteriores; confirmar um único registo por par categoria/idioma.
+   Estas tabelas são MyISAM: não depender de transação/ROLLBACK para reverter as alterações.
+4. Verificar no online se o banner existe; comparar hash se existir e nunca sobrescrever diferente.
+   Copiar o único banner e confirmar leitura HTTP, MIME, dimensões, permissões e URL de produção.
+5. Disponibilizar os novos ficheiros de aplicação; publicar os diffs dos existentes de forma
+   coordenada, com PHP dependente apenas depois dos helpers, antes de ativar o template na DB.
+6. Aplicar apenas o SQL de conteúdo revisto no chat e verificar o número de linhas alteradas.
+   Cada UPDATE tem guardas para não duplicar chamadas nem substituir conteúdo entretanto preenchido.
+7. Regenerar feeds no ambiente online (nunca copiar feeds de testes), confirmar que os pedidos
+   usam os novos nomes db3 e os hashes/filemtime dos assets. Tratar OPcache/CDN se necessário.
+8. Testar categoria 7, subcategoria 163, outra categoria, idiomas, filtros combinados,
+   pesquisa/preço/ordenação/paginação, um clique no carrinho, favoritos e ficha de seminovo.
+9. Rever logs PHP/JS e erros HTTP, assets e domínios; confirmar ausência de URLs de testes na saída.
+
+REVERSÃO
+Restaurar primeiro o Texto1 anterior do template para remover as chamadas novas, depois os restantes
+registos a partir do backup seletivo e os ficheiros substituídos; retirar apenas ficheiros novos
+introduzidos nesta publicação. Não fazer DROP dos três campos já existentes nem tocar nos filtros.
+Remover o banner novo apenas se deixou de ser referenciado e não existia antes da publicação.
+Regenerar feeds/OPcache/CDN com a versão restaurada. Preservar uploads/conteúdos criados entretanto.
+
+MANIFESTO COMPLETO
+Alterados (12):
+M admin/layout/admin-ui-polish.css
+M admin/products/funcoes.inc.php
+M admin/products/list.php
+M admin/products/products_families.php
+M admin/products/products_families_trata.php
+M core/filtros.php
+M core/produtos.php
+M core/return_filtros.php
+M external_api/site/filtros/filter.js
+M layout/dotbright/code/produto.php
+M layout/dotbright/header.inc.php
+M layout/dotbright/js/bloco_produto.js
+
+Adicionados (19):
+A admin/products/products-families-layout.css
+A admin/products/products-families-layout.js
+A conf/seminovo_presentation.php
+A core/catalog_header.php
+A files/products_families/7_catalogo_pt_1b4bfdbed14b5fc0.png
+A layout/dotbright/code/seminovo_detail.php
+A layout/dotbright/css/catalog-cards.css
+A layout/dotbright/css/catalog-filters.css
+A layout/dotbright/css/catalog-header.css
+A layout/dotbright/css/seminovo-product.css
+A layout/dotbright/js/catalog-filters.js
+A layout/dotbright/js/seminovo-product.js
+A tests/catalog_filters.php
+A tests/catalog_header.php
+A tests/catalog_ui.cjs
+A tests/catalog_upload.cjs
+A tests/catalog_upload.php
+A tests/seminovo_detail.php
+A docs/catalog-update-review.txt
+
+Removidos: nenhum.

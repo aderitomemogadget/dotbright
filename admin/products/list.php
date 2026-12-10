@@ -126,6 +126,7 @@
 	include "../layout/header.inc.php";
 	include "../layout/body.inc.php";
 ?>
+<link rel="stylesheet" href="products-families-layout.css?v=<?=filemtime(__DIR__.'/products-families-layout.css')?>">
 <script>
 function allFams(v){$('.fams').hide('');if(v > 0){$.get('allfams.php?val='+v+'&dp=<? echo date("YmdHis")?>', function(data) {  $('#fams'+v).show("slow"); $('#fams'+v).html(data);});}}
 function totext2(v, txt, txt2){if(v > 0){$('#fam'+v).val(txt);$('#fam_'+v).html(txt2);}$('.fams').hide('');}
@@ -133,8 +134,8 @@ function totext2(v, txt, txt2){if(v > 0){$('#fam'+v).val(txt);$('#fam_'+v).html(
 <table class="t3" align="center" border=0 cellpadding=0 cellspacing=0>
 <tr>
     <td valign="top" align="left"><?
-		show_page_tools(filter);?>
-        <form action="reordena.php" name="lista_produtos" method="post"><?
+		show_page_tools();?>
+        <form class="db-family-children dbf-family-index" action="reordena.php" name="lista_produtos" method="post"><?
 		show_content_list();
         show_page_bottom_tools();?>
         </form>

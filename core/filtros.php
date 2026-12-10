@@ -2462,10 +2462,10 @@
 		$and=$id_org_gerador;
 		// get all the child families
 		$id_org_to_process=$id_org_gerador;
-		$f_original=$GLOBALS['site_shell_url'].'files/filtros/json_r_'.$GLOBALS['page_id'].'_'.$id_org_gerador.'_'.$lingua.'.js';
+		$f_original=$GLOBALS['site_shell_url'].'files/filtros/json_r_db3_'.$GLOBALS['page_id'].'_'.$id_org_gerador.'_'.$lingua.'.js';
 
 		$time_expire=time() - (60*15); // Expire Time (15 minutos)
-		if( (is_file($f_original) && !isset($GLOBALS['gerar']) && !$gera && filectime($f_original) > $time_expire) || (isset($GLOBALS['gerar']) && $GLOBALS['gerar']!=1) )
+		if( is_file($f_original) && ((!isset($GLOBALS['gerar']) && !$gera && filectime($f_original) > $time_expire) || (isset($GLOBALS['gerar']) && $GLOBALS['gerar']!=1)) )
 		{
 			$myFile=$f_original;
 			$fh=fopen($myFile, 'r');
@@ -2700,7 +2700,7 @@
 
 					$categories_prod='{}';
 
-					$categories_prod = \getCategoriesProds($prod_id);
+					$categories_prod = \getCategoriesProds($prod_id, $lingua);
 					$families_prod = \getFamiliesProds($families);
 
 					$prods['prod_id_marca']=$marca;
@@ -2996,7 +2996,7 @@
 
 					$categories_prod='{}';
 
-					$categories_prod = \getCategoriesProds($prod_id);
+					$categories_prod = \getCategoriesProds($prod_id, $lingua);
 					$families_prod = \getFamiliesProds($families);
 
 					$prods['prod_id_marca']=$marca;
@@ -4422,7 +4422,7 @@
 
 		$and=$id_org_gerador;
 		// get all the child families
-		$f_original=$GLOBALS['site_shell_url'].'files/filtros/json_m_'.$id_org_gerador.'_'.$lingua.'.js';
+		$f_original=$GLOBALS['site_shell_url'].'files/filtros/json_m_db3_'.$id_org_gerador.'_'.$lingua.'.js';
 
 		$gera=1;
 		$time_expire=time() - (60*5); // Expire Time (5 minutos)
@@ -4570,7 +4570,7 @@
 						else $price2=0;
 
 						$categories_prod='{}';
-						$categories_prod = \getCategoriesProds($prod_id);
+						$categories_prod = \getCategoriesProds($prod_id, $lingua);
 						$families_prod = \getFamiliesProds($families);
 
 

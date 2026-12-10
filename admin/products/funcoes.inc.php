@@ -1416,10 +1416,10 @@ function InsertNewFam($id_org=0,$ordem,$cabecalho,$cabecalho2,$URL,$texto1,$img_
 	if($res)
 	{
 		$new_id=db_get_last_insert_id($db_link);
-		if($altera_img)	copia_segura($Img_peq1["temp"],$img_path.$new_id."_1.".$ext1);
-		if($altera_img2) copia_segura($Img_peq2["temp"],$img_path.$new_id."_2.".$ext2);
-		if($altera_img3) copia_segura($Img_peq3["temp"],$img_path.$new_id."_3.".$ext3);
-		InsertNewFamLinguas($new_id,$cabecalho,$cabecalho2,$URL,$texto);
+		if($altera_img)	copia_segura($Img_peq1["temp"],$img_path.$new_id."_1.".$img_ext);
+		if($altera_img2) copia_segura($Img_peq2["temp"],$img_path.$new_id."_2.".$img2_ext);
+		if($altera_img3) copia_segura($Img_peq3["temp"],$img_path.$new_id."_3.".$img3_ext);
+		$res = InsertNewFamLinguas($new_id,$cabecalho,$cabecalho2,$URL,$texto1);
 	}
 	else echo db_error($db_link).$sql;
 	db_closedb_conection($db_link);
@@ -1438,6 +1438,7 @@ function InsertNewFamLinguas($id_pai,$cabecalho,$cabecalho2,$URL,$texto)
 	$sql="insert into products_families_lang(ID_PAI,Cabecalho,Cabecalho2,URL,Texto,prod_txt1,Lang) values ($id_pai,$cabecalho1,$cabecalho2,$URL1,'$texto1','$prod_txt1','$admin_lang')";
 	$res=Runquery($db_link,$DB_name,$sql);
 	if(!$res)echo db_error($db_link).$sql;
+    if ($res) $res = dotbright_save_catalog_header($id_pai, $admin_lang, $_POST, $_FILES);
     return($res);
 }
 function products_objs($obj_id=0,$sync=0,$preco_custo_custom=0)
@@ -2977,44 +2978,13 @@ function show_page_tools_select()
 <? }
 function show_page_tools($filter=0)
 {
-	global $tipos;?>
-	<div class="panel panel-inverse overflow-hidden m-b-12">
-        <div class="panel-heading">
-            <h4 style="color:#fff">PRODUTOS</h4>
-        </div>
-    </div>
-    <form action="products_families.php" method="post">
-
-	<table width="100%" border=0 cellspacing=0 cellpadding=0 class="p2">
-    <tr>
-    	<td width=29 align="center"><input onClick='makeSelection("filter","lista_produtos")' type="checkbox" name="filter" id="filter" value="1"  class="cb"></td>
-		<td width="10px" align="center"></td>
-	    <td align="right" class="branco">
-	    	<div style="float: left;line-height: 30px;padding-right: 10px">
-	    		<? echo write_lang('key_pesquisar_por_nome','Pesquisar por Nome')?>:
-	    	</div>
-	    	<div style="float: left;line-height: 30px;padding-right: 10px">
-	    		<input class="form-control" style="width:100px;" type="text" name="pesquisa" id="pesquisa" value="<?php echo $pesquisa?>">
-	    	</div>
-	    	<div style="float: left;line-height: 30px;padding-right: 10px">
-            	<? echo write_lang('key_or','ou')?> <? echo write_lang('key_por_ref','por referência')?>:
-            </div>
-            <div style="float: left;line-height: 30px;padding-right: 10px">
-            	<input class="form-control" style="width: 100px;" type="text" name="pesquisa2" id="pesquisa2" value="<?php echo $pesquisa2?>">
-            </div>
-	    	<div style="float: left;line-height: 30px;padding-right: 10px">
-            	<? echo write_lang('key_or','ou')?> <? echo write_lang('key_por_id','por ID')?>:
-            </div>
-        	<div style="float: left;line-height: 30px;padding-right: 10px">
-            	<input class="form-control" style="width: 100px;" type="text" name="pesquisa3" id="pesquisa3" value="<?php echo $pesquisa3?>">
-            </div>
-            <div style="float: left;line-height: 30px">
-            	<input  class="btn btn-primary" type="submit" name="Pesquisar" value="<? echo write_lang('key_pesquisar','Pesquisar')?>">
-        	</div>
-		</td>
-    	<td width="5"></td>
-    </tr>
-    </table>
+    ?>
+    <div class="dbf-index-heading"><span>CATÁLOGO</span><h1>Famílias de produtos</h1><p>Organiza as categorias, a visibilidade e a ordem de apresentação na loja.</p></div>
+    <form class="dbf-family-search" action="products_families.php" method="post">
+        <div><label for="pesquisa"><? echo write_lang('key_pesquisar_por_nome','Pesquisar por Nome')?></label><input class="form-control" type="text" name="pesquisa" id="pesquisa" value="<?php echo $pesquisa?>" placeholder="Nome do produto"></div>
+        <div><label for="pesquisa2"><? echo write_lang('key_por_ref','Por referência')?></label><input class="form-control" type="text" name="pesquisa2" id="pesquisa2" value="<?php echo $pesquisa2?>" placeholder="Referência"></div>
+        <div><label for="pesquisa3"><? echo write_lang('key_por_id','Por ID')?></label><input class="form-control" type="text" name="pesquisa3" id="pesquisa3" value="<?php echo $pesquisa3?>" placeholder="ID do produto"></div>
+        <input class="btn btn-primary" type="submit" name="Pesquisar" value="<? echo write_lang('key_pesquisar','Pesquisar')?>">
     </form>
 <? }
 function show_page_bottom_tools()
@@ -3156,53 +3126,44 @@ function show_fast_tools_extra()
 <? }
 function show_content_list($pai=0,$contador=-5,$count=0,$md=0,$span=0)
 {
-	global $edit;
-	?>
-    <table class="listagem" width="100%" border=0 cellspacing=0 cellpadding="2">
+    global $edit,$ID_ORG;
+    ?>
+    <div class="dbf-children-heading"><h2>Categorias</h2><p>As famílias visíveis aparecem primeiro. Dentro de cada grupo é respeitada a ordem definida.</p></div>
+    <div class="dbf-children-scroll" role="region" aria-label="Famílias de produtos" tabindex="0">
+    <table class="dbf-children-table dbf-families-table">
+    <thead><tr><th scope="col"><input onClick='makeSelection("filter","lista_produtos")' type="checkbox" name="filter" id="filter" value="1" class="cb" aria-label="Selecionar todas as famílias"></th><th scope="col">ID</th><th scope="col">Família</th><th scope="col">Desconto</th><th scope="col">Visibilidade</th><th scope="col">Ações</th><th scope="col">Ordem</th></tr></thead>
+    <tbody>
     <?php
-    $rs=GetRecords_Recursos_1(0,$ID_ORG,0);
+    $rs=GetRecords_Recursos_1(0,(int)$ID_ORG,0);
     $count=0;
     while(!$rs->EOF())
     {
-		$count++;
-		$codigo=$rs->db_data["ID"];
-		$ordem=$rs->db_data["Ordem"];
-		$desconto=number_format($rs->db_data["Desconto"],2);
-		$Visivel=$rs->db_data["visivel"];
-		$cabecalho=stripslashes($rs->db_data["Cabecalho"]);
-		$cabecalho2=stripslashes($rs->db_data["Cabecalho2"]);
-		$Protected=$rs->db_data["Protected"];
-
-		$cor_url='class="preto"';
-		if($Visivel==0)$cor_url='style="color:#ccc"';
-
-		if($count % 2 !=0)	{$cor="#f0f3f5";$class="r1";$n="1";}
-		else				{$cor="#FFFFFF";$class="r2";$n="2";}
-
-		if($cabecalho2)$cabecalho=$cabecalho2;
-		?>
-	    <table height="50px" border=0 cellspacing=0 cellpadding=0 class="<?php echo $class?>">
-		<tr onMouseOver="this.style.backgroundColor='#DBE7F1'" onMouseOut="this.style.backgroundColor='<?php echo $cor;?>'">
-			<? if($Protected==0){?><td width="29" align="center"><input type="checkbox" name="chk_<?php echo $codigo?>" id="chk_<?php echo $codigo?>" value="<?php echo $codigo?>" class="cb"></td><? }?>
-
-            <td width="29" align="center"><a <?=$cor_url?> href="products_families.php?ID=<?php echo $rs->db_data["ID"];?>&ID_ORG=0&Nivel=0"><img src="../images/page.png" border=0 /></a></td>
-
-            <td width="5"><img width="5" height="8" src="../images/blank.gif"></td>
-            <td><?
-            if($edit){?><input style="width:100%" type="text" name="name_<?php echo $codigo?>" value="<? if($cabecalho) echo htmlentities_b(stripslashes($cabecalho)); else echo "[Edit]";?>" /><? }
-			else {?><a <?=$cor_url?> href="products_families.php?ID=<?php echo $rs->db_data["ID"];?>&ID_ORG=0&Nivel=0"><? if($cabecalho) echo htmlentities_b(stripslashes($cabecalho)); else echo "[Edit]";?></a><? }?>
-            </td>
-            <? if($desconto > 0){?> <td width="80" class="desconto<?php echo $n?>"><?php echo $desconto?> %</td> <? }else{?> <td width="30" class="desconto<?php echo $n?>">&nbsp;</td> <td width="4" align="right">&nbsp;</td><?php }?>
-            <td align="center" width="30"><img title="<? if($Visivel) echo write_lang('key_pagina_visivel','Página Visivel'); else echo write_lang('key_pagina_invisivel','Página Invisivel');?>" src="<? if($Visivel) echo "ok.png"; else echo "hidden.png";?>" border=0 align="absmiddle" /></td>
-			<? if($Protected==0){?><td width="30" align="center"><a class="italico" href="products_families.php?ID=<?php echo $rs->db_data["ID"]?>&ID_ORG=0&Nivel=0&task=duplicar"><img title="<? echo write_lang('key_duplicar_pagina','Duplicar Página')?>" src="duplicate.png" border=0></a></td>
-			<td width="30" align="center"><a class="italico" href="products_families.php?ID=<?php echo $rs->db_data["ID"]?>&ID_ORG=0&Nivel=0&task=apagar"><img title="<? echo write_lang('key_apagar_pagina','Apagar Página')?>" src="del2.png" border=0></a></td><? }?>
-           <? if($Protected==0){?> <td class="ordem<?php echo $n?>"><input class="ordem" type=text name="chks_<?php echo $codigo?>" value="<?php echo $ordem?>"></td><? }?>
-         </tr>
-        </table>
-        <?
+        $count++;
+        $codigo=$rs->db_data['ID'];
+        $ordem=$rs->db_data['Ordem'];
+        $desconto=number_format($rs->db_data['Desconto'],2);
+        $Visivel=$rs->db_data['visivel'];
+        $cabecalho=stripslashes($rs->db_data['Cabecalho']);
+        $cabecalho2=stripslashes($rs->db_data['Cabecalho2']);
+        $Protected=$rs->db_data['Protected'];
+        if($cabecalho2)$cabecalho=$cabecalho2;
+        ?>
+        <tr>
+            <td><? if($Protected==0){?><input type="checkbox" name="chk_<?=$codigo?>" id="chk_<?=$codigo?>" value="<?=$codigo?>" class="cb" aria-label="Selecionar família <?=$codigo?>"><? }?></td>
+            <td class="dbf-child-id"><?=$codigo?></td>
+            <td class="dbf-child-name"><? if($edit){?><input type="text" name="name_<?=$codigo?>" aria-label="Nome da família <?=$codigo?>" value="<? if($cabecalho) echo htmlentities_b(stripslashes($cabecalho)); else echo '[Edit]';?>"><? }else{?><a href="products_families.php?ID=<?=$codigo?>&ID_ORG=0&Nivel=0"><? if($cabecalho) echo htmlentities_b(stripslashes($cabecalho)); else echo '[Edit]';?></a><? }?></td>
+            <td><?=$desconto > 0 ? $desconto.' %' : '—'?></td>
+            <td><span class="dbf-child-status <?=$Visivel ? 'is-visible' : 'is-hidden'?>"><?=$Visivel ? 'Visível' : 'Oculta'?></span></td>
+            <td><? if($Protected==0){?><div class="dbf-child-actions"><a href="products_families.php?ID=<?=$codigo?>&ID_ORG=0&Nivel=0&task=duplicar">Duplicar</a><a class="dbf-child-delete" href="products_families.php?ID=<?=$codigo?>&ID_ORG=0&Nivel=0&task=apagar">Apagar</a></div><? }else{?><span class="dbf-protected">Protegida</span><? }?></td>
+            <td><? if($Protected==0){?><input class="ordem" type="text" name="chks_<?=$codigo?>" value="<?=$ordem?>" aria-label="Ordem da família <?=$codigo?>"><? }?></td>
+        </tr>
+        <?php
         $rs->db_next();
     }
     $rs->db_close(1);
+    ?>
+    </tbody></table></div><div class="dbf-family-count"><?=$count?> <?=$count == 1 ? 'família' : 'famílias'?></div>
+    <?php
 }
 function show_content_list_promocoes($pai=0,$contador=-5,$count=0,$md=0,$span=0)
 {
@@ -3548,7 +3509,7 @@ function GetRecords_Recursos_1($id=0,$id_org=0,$nivel=0,$campos="*")
 		if($id_org!=0)	$condicao=$condicao." and ID_ORG=$id_org";
 		else $condicao="$condicao and ID_ORG='0'";
 	}
-    $sql="Select $campos,products_families.ID from products_families inner join products_families_lang on products_families_lang.ID_PAI=products_families.ID $condicao order by products_families.Ordem asc,products_families_lang.Cabecalho asc ";
+    $sql="Select $campos,products_families.ID from products_families inner join products_families_lang on products_families_lang.ID_PAI=products_families.ID $condicao order by (products_families.visivel > 0) DESC, products_families.Ordem asc,products_families_lang.Cabecalho asc, products_families.ID ASC ";
 	$hRes=$obj->db_open($db_link,$DB_name,$sql);
 	return $obj;
 }
@@ -3840,7 +3801,7 @@ function ChangeFam($id,$id_org,$ordem,$cabecalho,$cabecalho2,$URL,$texto,$img_pa
 			$res=Runquery($db_link,$DB_name,$sql);
 		}
 		db_closedb_conection($db_link);
-		ChangeFamLinguas($id,$cabecalho,$cabecalho2,$URL,$texto);
+		$res = ChangeFamLinguas($id,$cabecalho,$cabecalho2,$URL,$texto) && $res;
 		//exec('php '.$GLOBALS['site_shell_url'].'crons/gera_sitemap.php > /dev/null &');
 		return($res);
 	}
@@ -3988,13 +3949,14 @@ function ChangeFamLinguas($id_pai,$cabecalho,$cabecalho2,$URL,$texto)
 	$rs=new DataObj;
 	if(!$m_lang)$m_lang=$admin_lang;
 	if($id_org==$id)$id_org=0;
-	$altera=0;$rs->db_open($db_link,$DB_name,"Select ID,SEO_img,ICON_img from products_families_lang WHERE ID_PAI=$id_pai and Lang='$m_lang'");
+	$altera=0;$rs->db_open($db_link,$DB_name,"Select ID,SEO_img,ICON_img,Texto from products_families_lang WHERE ID_PAI=$id_pai and Lang='$m_lang'");
 	if(!$rs->EOF())
 	{
 		$altera=1;
 		$id_video=$rs->db_data["ID"];
 		$img_ext=$rs->db_data["SEO_img"];
 		$img_ext2=$rs->db_data["ICON_img"];
+		$existing_texto=$rs->db_data['Texto'];
 	}
 	$rs->db_close();
 	if(!$altera)return InsertNewFamLinguas($id_pai,$cabecalho,$cabecalho2,$URL,$texto);
@@ -4002,7 +3964,7 @@ function ChangeFamLinguas($id_pai,$cabecalho,$cabecalho2,$URL,$texto)
 	{
 		$cabecalho1=str2SQLstr($cabecalho);
 		$cabecalho2=str2SQLstr($cabecalho2);
-		$texto1=$texto;
+		$texto1=array_key_exists('texto', $_POST) ? $texto : addslashes($existing_texto);
 		$URL1=str2SQLstr($URL);
 
 		$SEO_img_file["name"] = $_FILES['SEO_img']['name'];
@@ -4034,6 +3996,7 @@ function ChangeFamLinguas($id_pai,$cabecalho,$cabecalho2,$URL,$texto)
 
 		$sql="Update products_families_lang Set Cabecalho=$cabecalho1,Cabecalho2=$cabecalho2,URL=$URL1,Texto='$texto1',prod_txt1='$prod_txt1',SEO_img='$img_ext',ICON_img='$img_ext2' where ID_PAI=$id_pai and Lang='$admin_lang'";
 		$res=Runquery($db_link,$DB_name,$sql);
+		if ($res) $res = dotbright_save_catalog_header($id_pai, $admin_lang, $_POST, $_FILES);
 		db_closedb_conection($db_link);
 		return($res);
 	}

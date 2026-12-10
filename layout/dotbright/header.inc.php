@@ -802,6 +802,9 @@
 	<link rel="stylesheet" type="text/css" href="<?=SITE_HTTP_URL?>external_api/site/tooltipster/css/tooltipster.bundle.min.css" />
 	<link rel="stylesheet" type="text/css" href="<?=SITE_HTTP_URL?>external_api/slider-revolution/css/settings_v_<?=dumpcache?>.css">
 	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/site-wide-polish.css?v=20261207c">
+	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/catalog-cards.css?v=<?=filemtime(__DIR__.'/css/catalog-cards.css')?>">
+	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/catalog-filters.css?v=<?=filemtime(__DIR__.'/css/catalog-filters.css')?>">
+	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/catalog-header.css?v=<?=filemtime(__DIR__.'/css/catalog-header.css')?>">
 	<script defer src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/site-wide-polish.js?v=20261029a"></script>
 	<script type="text/javascript">
 
@@ -951,8 +954,9 @@
 	if(isset($f_json) && $f_json!='' || isset($_GET["pesquisa"]) || isset($_GET["show_wishlist"]))
 	{
 		?>
-		<script src="<?=SITE_HTTP_URL?>external_api/site/filtros/filter_v_<?=dumpcache?>.js"></script>
-		<script src="<?=SITE_HTTP_URL?>layout/<?= PROJETO?>/js/bloco_produto_v_<?=dumpcache?>.js"></script>
+		<script src="<?=SITE_HTTP_URL?>external_api/site/filtros/filter.js?v=<?=filemtime(__DIR__.'/../../external_api/site/filtros/filter.js')?>"></script>
+		<script src="<?=SITE_HTTP_URL?>layout/<?= PROJETO?>/js/bloco_produto.js?v=<?=filemtime(__DIR__.'/js/bloco_produto.js')?>"></script>
+		<script src="<?=SITE_HTTP_URL?>layout/<?= PROJETO?>/js/catalog-filters.js?v=<?=filemtime(__DIR__.'/js/catalog-filters.js')?>"></script>
 		<?php 
 	}?>
 
