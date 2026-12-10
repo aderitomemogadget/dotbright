@@ -2359,6 +2359,7 @@
 		global $DB_host,$DB_user,$DB_pass,$DB_name;
 		$db_link=db_opendb_conection($DB_host,$DB_user,$DB_pass);
 		$rs=new DataObj;
+		$result=array();
 		$prods=get_produtc_info($prod_id);
 		$idfam=$prods['fam_id'];
 

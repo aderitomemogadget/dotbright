@@ -5,6 +5,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && $_SERVER['SCRIPT_FILENAME'] == __FILE_
 
 function strong_words( $title, $searched_words_array) {
     foreach ($searched_words_array as $word){
+        if ($word === '') {
+            continue;
+        }
         $lastPos = 0;
         $positions = array();
         while (($lastPos = stripos($title, $word, $lastPos))!== false) {

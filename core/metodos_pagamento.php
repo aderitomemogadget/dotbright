@@ -122,7 +122,8 @@ function showLayoutMetodosPagamento_admin($metodoPagamento)
                                 echo '<div style="border:solid 1px #ccc;padding: 10px;" class="info_pagamento" id="info_'.$tipo.'" >
                                     <br>Para solicitar o pagamento por MBWay, indique o telemóvel associado à sua aplicação MBWay <br>
                                     A solicitação de pagamento só será efetuada após concluir a encomenda:<br>
-                                    <input class="form-control" style="width:150px" type="text" id="mbway_tel" name="mbway_tel"> (Não necessita de colocar +351)</div>';
+                                    <label for="mbway_tel">Telemóvel MB WAY</label>
+                                    <input class="form-control" style="width:150px" type="tel" inputmode="tel" autocomplete="off" id="mbway_tel" name="mbway_tel"> (Não necessita de colocar +351)</div>';
                             }
 
                             ?>
@@ -223,7 +224,8 @@ function showLayoutMetodosPagamento($metodoPagamento, $sequra_context = null)
                                 echo '<div style="border:solid 1px #ccc;padding: 10px;" class="info_pagamento" id="info_'.$tipo.'" >
                                     <br>Para solicitar o pagamento por MBWay, indique o telemóvel associado à sua aplicação MBWay <br>
                                     A solicitação de pagamento só será efetuada após concluir a encomenda:<br>
-                                    <input class="form-control" style="width:150px" type="text" id="mbway_tel" name="mbway_tel"> (Não necessita de colocar +351)</div>';
+                                    <label for="mbway_tel">Telemóvel MB WAY</label>
+                                    <input class="form-control" style="width:150px" type="tel" inputmode="tel" autocomplete="off" id="mbway_tel" name="mbway_tel" value="'.htmlspecialchars(is_string($_POST['mbway_tel'] ?? null) ? $_POST['mbway_tel'] : '',ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'"> (Não necessita de colocar +351)</div>';
                             }
 
                              if ($metodoPagamento == $ID && (defined('MP_TP_FLOAPAY') && $tipo == MP_TP_FLOAPAY))
@@ -1138,11 +1140,13 @@ function getMetodoPagamentoMBWAYifthenGateway($idEncomenda)
 }
 function normalizarTelefoneMbwayEasypay($telefone)
 {
-    if(!is_string($telefone)) return '';
+    if(!is_string($telefone))
+    {
+        return '';
+    }
     $telefone=str_replace(array(' ','-','(',')'),'',trim($telefone));
     return preg_match('/\A(?:(?:\+|00)?351)?([0-9]{9})\z/',$telefone,$partes) ? $partes[1] : '';
 }
-
 function getMetodoPagamentoMBWAYeasypay($idEncomenda)
 {
     $mbway_tel=normalizarTelefoneMbwayEasypay(isset($_POST['mbway_tel']) ? $_POST['mbway_tel'] : null);
@@ -1194,6 +1198,7 @@ function getMetodoPagamentoMBWAYeasypay($idEncomenda)
     $html.='<div class="row notify successbox text-center" style="border: solid 3px #ffe082"><span class="alerticon" style="background:url('.SITE_HTTP_URL.$GLOBALS['pgm_metodos'][MP_TP_MBWAY_EASYPAY]['url'].'mbway.jpg) no-repeat center;background-size:64px auto"></span><p><div id="mb_result"><b>Abra a aplicação MB WAY e consulte a secção Atividade para autorizar o pedido de pagamento. Se o pedido não aparecer, contacte-nos com o número da encomenda.</b></div></p></div>';
     return $html;
 }
+
 function getMetodoPagamentoMBWAYLusopayGateway($idEncomenda)
 {
     $mbway_tel=$_POST['mbway_tel'];

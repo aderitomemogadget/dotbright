@@ -865,13 +865,37 @@ function encomendaDominio($valor,$dominio){
 /********************************************************************************/
 /********************************************************************************/
 /********************************************************************************/
-function carrinho_purchase()
+function carrinho_purchase($renderOnly = false)
 {
 	date_default_timezone_set("Europe/Lisbon");
 	setlocale(LC_TIME, "Portuguese_Standard");
 	setlocale(LC_ALL, "en_US.UTF-8;LC_NUMERIC=C");
 	setlocale(LC_NUMERIC, 'en_US');
 
+
+	require_once __DIR__.'/checkout_ip_cooldown.php';
+	if($renderOnly || isset($_POST['reload_cart']))
+	{
+		$_POST['reload_cart']=1;
+		unset($_POST['finalizar']);
+	}
+	$attempt=$_POST['checkout_attempt'] ?? '';
+	if(isset($_POST['finalizar']) && $_POST['finalizar'] === '1')
+	{
+		$attempt=is_string($attempt) && preg_match('/^[a-f0-9]{32}$/D',$attempt) ? $attempt : '';
+		$previousOrder=(int) ($_SESSION['dotbright_checkout_orders'][$attempt] ?? 0);
+		if($previousOrder > 0)
+		{
+			echo show_alerta2('Esta tentativa já ficou registada na encomenda n.º '.$previousOrder.'. Consulte a encomenda antes de repetir o pagamento.','alert');
+			return;
+		}
+		if(session_status() !== PHP_SESSION_ACTIVE || $attempt === '' ||
+			!hash_equals($_SESSION['dotbright_checkout_attempt'] ?? '',$attempt))
+		{
+			unset($_POST['finalizar']);
+			echo show_alerta2('O carrinho foi atualizado. Confirme os dados e volte a finalizar a encomenda.','alert');
+		}
+	}
 
 	//Quando esta função é invocada é suposto o carrinho estar já com todas as variáveis definidas
 	validaCarrinho();
@@ -881,7 +905,7 @@ function carrinho_purchase()
 	/********************************************************************************/
 	//Só quando o cliente finaliza a encomenda é que entra nesta condicao e vamos gravar a encomenda em base de dados:
 	/********************************************************************************/
-	if(isset($_POST['finalizar']) && $_POST['finalizar'] == 1 && $n_enc > 0)  //&& is_array($dados_cliente)
+	if(isset($_POST['finalizar']) && $_POST['finalizar'] === '1' && $n_enc > 0)
 	{
 		$erros='';
 		$valido=TRUE;
@@ -986,8 +1010,23 @@ function carrinho_purchase()
 			$valido=false;
 			$erros.='m_metodopagamento|';
 		}
+		$m_pagamento_tipo=$m_metodopagamento > 0 ? getNomeMetodoPagamentoByTipo_ID($m_metodopagamento) : 0;
+		if(defined('MP_TP_MBWAY_EASYPAY') && $m_pagamento_tipo == MP_TP_MBWAY_EASYPAY)
+		{
+			$telefoneMbway=normalizarTelefoneMbwayEasypay(isset($_POST['mbway_tel']) ? $_POST['mbway_tel'] : null);
+			if($telefoneMbway === '')
+			{
+				$valido=false;
+				$erros.='mbway_tel|';
+			}
+			else
+			{
+				$_POST['mbway_tel']=$telefoneMbway;
+			}
+		}
 		//metodo de expedicao
-		if(!isset($GLOBALS['carrinho_conf']) || isset($GLOBALS['carrinho_conf']) && $GLOBALS['carrinho_conf']['tem_multiportes'] == 0 && $GLOBALS['carrinho_conf']['tem_custos_logisticos'] == 0)
+		$metodoEnvioEscolhido=(int) ($_POST['m_metodoenvio'] ?? 0);
+		if(empty($GLOBALS['carrinho_conf']['tem_multiportes']))
 		{
 			if($_GET['pp']==1)
 			{
@@ -995,7 +1034,7 @@ function carrinho_purchase()
 				var_dump($m_metodoenvio);
 			}
 			
-			$m_metodoenvio=intval($_POST['m_metodoenvio']);
+			$m_metodoenvio=$metodoEnvioEscolhido;
 			
 			if($_GET['pp']==1)
 			{
@@ -1054,6 +1093,17 @@ function carrinho_purchase()
 		else
 		{
 			global $m_metodoenvio,$m_pais;
+
+			if(empty($GLOBALS['carrinho_conf']['tem_multiportes']))
+			{
+				$m_metodoenvio=$metodoEnvioEscolhido;
+			}
+			$ip=dotbright_checkout_client_ip();
+			if($ip === '')
+			{
+				dotbright_checkout_show_error(503);
+				return;
+			}
 
 			if(isset($m_criarconta) && $m_criarconta == 1)
 			{
@@ -1234,22 +1284,7 @@ function carrinho_purchase()
 			if(!$m2_pais)$m2_pais=$m_pais;
 
 			// VAI BUSCAR O VALOR DE PORTES POR ENCOMENDA
-			$PortesCarrinho=0;
-			if($totalEncomenda['TEM_PORTES']==1)
-			{
-				if(!isset($GLOBALS['carrinho_conf']) || isset($GLOBALS['carrinho_conf']) && $GLOBALS['carrinho_conf']['tem_multiportes'] == 0)
-				{
-					if($metodoEnvioObj=getEncomendaMetodoExpedicao($m_metodoenvio,1,$m2_pais))
-					{
-						$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m2_pais);
-						$valor_portes_gratuitos=getPortesGratuitos();
-						if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
-						{
-							$PortesCarrinho=0;
-						}
-					}
-				}
-			}
+			$PortesCarrinho=getPortesBaseCheckout($totalEncomenda,$m_metodoenvio,$m2_pais);
 			//Se tem voucher oferta portes
 			if($voucher_oferta_portes==1)$PortesCarrinho=0;
 
@@ -1352,7 +1387,9 @@ function carrinho_purchase()
 						Afiliado_Perc,
 						Lingua,
 						Dispositivo,
-						Referencia
+						Referencia,
+						IP,
+						Data_Submissao_Checkout_UTC
 					)
 					VALUES
 					(
@@ -1384,14 +1421,17 @@ function carrinho_purchase()
 						"'.$Afiliado_Perc.'",
 						"'.$GLOBALS['site_lang'].'",
 						"'.(defined('Dispositivo') ? Dispositivo : '').'",
-						"'.$Referencia.'"
+						"'.$Referencia.'",
+						"'.$ip.'",
+						UTC_TIMESTAMP(6)
 					)';
-			$res=Runquery($db_link,$GLOBALS['DB_name'],$sql);
-			if($res)
+			$checkout=dotbright_checkout_insert_order($db_link,$GLOBALS['DB_name'],$ip,$sql);
+			if($checkout['id'])
 			{
+				$new_id=$checkout['id'];
+				dotbright_checkout_accept_attempt($attempt,$new_id);
 				$DATAFIMCMP_arr=array();
 				$ID_arr=array();
-				$new_id=db_get_last_insert_id($db_link);
 
                 UpdDataNascimento2($new_id);
 
@@ -2292,8 +2332,7 @@ function carrinho_purchase()
 				$PortesCarrinho = str_replace(',', '.', $PortesCarrinho);
 				$PortesSemIva = str_replace(',', '.', $PortesSemIva);
 
-				$ip=getenv("REMOTE_ADDR");
-				$sql="UPDATE encomendas SET TotalDocIva='{$totalEncomenda['TOTALIVA']}',TotalIva='{$totalEncomenda['TOTALIVA']}',TotalDocComIva='$tot',TotalDocSemIva='{$totalEncomenda['TOTALSIVA']}',ValorDesconto='{$totalEncomenda['DESCONTOS']}',Taxas='$taxas',enc_token='$enc_token',Promos_ID='$Promos_ID',Portes='$PortesCarrinho',PortesSemIva='$PortesSemIva',IvaPortes='23',Custos_logisticos='$total_custos_logisticos',IP='$ip'";
+				$sql="UPDATE encomendas SET TotalDocIva='{$totalEncomenda['TOTALIVA']}',TotalIva='{$totalEncomenda['TOTALIVA']}',TotalDocComIva='$tot',TotalDocSemIva='{$totalEncomenda['TOTALSIVA']}',ValorDesconto='{$totalEncomenda['DESCONTOS']}',Taxas='$taxas',enc_token='$enc_token',Promos_ID='$Promos_ID',Portes='$PortesCarrinho',PortesSemIva='$PortesSemIva',IvaPortes='23',Custos_logisticos='$total_custos_logisticos'";
 				if(defined('MP_TP_SEQURA') && (int) getNomeMetodoPagamentoByTipo_ID($m_metodopagamento) === (int) MP_TP_SEQURA)
 				{
 					$sequra_client_ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
@@ -2325,12 +2364,11 @@ function carrinho_purchase()
 
 
 				$message_mb='';
-				$m_pagamento_tipo=getNomeMetodoPagamentoByTipo_ID($m_metodopagamento); 
 				if($m_pagamento_tipo == MP_TP_TRANS_BANCARIA || $m_pagamento_tipo == MP_TP_MB_LUSOPAY || $m_pagamento_tipo == MP_TP_MB_IFTHEN || $m_pagamento_tipo == MP_TP_MB_EASYPAY || $m_pagamento_tipo == MP_TP_MB_SIBS || (defined('MP_TP_MB_EUPAGO') && $m_pagamento_tipo == constant('MP_TP_MB_EUPAGO')) || (defined('MP_TP_PAYSHOP_IFTHEN') && $m_pagamento_tipo == constant('MP_TP_PAYSHOP_IFTHEN')))
 				{
 					// METODOS DE PAGAMENTO
 					tratarMetodosPagamento($new_id,$m_metodopagamento,number_format($tot,2,'.',''));
-					enviarEmailCliente($new_id);
+					enviarEmailCliente($new_id,'',0,true);
 					echo show_alerta2('A sua encomenda foi registada com sucesso.<br>Se tiver alguma questão por favor entre em contacto connosco.<br><br>A confirmação da sua encomenda segue abaixo:<br/>'.$message_mb,'ok2');
 					echo '<div class="cart-wrap text-center" id="print_order"><br>'.showInfoEncomenda($new_id,'800',1,'').'<br><center><button onclick="ImprimeConteudo(\'print_order\')" class="btn-form" style="max-width:200px">Imprimir</button></center><br></div>';
 				}
@@ -2348,13 +2386,20 @@ function carrinho_purchase()
 						$msg=tratarMetodosPagamento($new_id,$m_metodopagamento,number_format($tot,2,'.',''));
 						if($msg==false)
 						{
+							if($m_pagamento_tipo == MP_TP_MBWAY_EASYPAY)
+							{
+								limparEncomenda();
+								enviarEmailCliente($new_id,'',0,true);
+								echo show_alerta2('A encomenda n.º '.intval($new_id).' ficou registada. Ainda não foi possível confirmar o pedido de pagamento MB WAY. Verifique a secção Atividade da aplicação. Se o pedido não aparecer, contacte-nos com o número da encomenda.','alert');
+								return;
+							}
 							echo '<script>window.location.href=\''.seo('pages.php?page_id='.$GLOBALS['page_id']).'?erro=1\';</script>';
 							return false;
 						}
 						else
 						{
 							echo $msg;
-							enviarEmailCliente($new_id);
+							enviarEmailCliente($new_id,'',0,true);
 							echo show_alerta2('A sua encomenda foi registada com sucesso.<br>Se tiver alguma questão por favor entre em contacto connosco.<br><br>A confirmação da sua encomenda segue abaixo:<br/>'.$message_mb,'ok2');
 							echo '<div class="cart-wrap text-center" id="print_order"><br>'.showInfoEncomenda($new_id,'800',1,'').'<br><center><button onclick="ImprimeConteudo(\'print_order\')" class="btn-form" style="max-width:200px">Imprimir</button></center><br></div>';
 						}
@@ -2390,7 +2435,7 @@ function carrinho_purchase()
 						else
 						{
 							echo $msg;
-							enviarEmailCliente($new_id);
+							enviarEmailCliente($new_id,'',0,true);
 							echo '<br>';
 							echo show_alerta2('A sua encomenda foi registada com sucesso.<br>Se tiver alguma questão por favor entre em contacto connosco.<br><br>A confirmação da sua encomenda segue abaixo:<br/>'.$message_mb,'ok2');
 							echo '<div class="cart-wrap text-center" id="print_order"><br>'.showInfoEncomenda($new_id,'800',1,'').'<br><center><button onclick="ImprimeConteudo(\'print_order\')" class="btn-form" style="max-width:200px">Imprimir</button></center><br></div>';
@@ -2410,10 +2455,14 @@ function carrinho_purchase()
 				else
 				{
 					echo tratarMetodosPagamento($new_id,$m_metodopagamento,number_format($tot,2,'.',''));
-					enviarEmailCliente($new_id);
+					enviarEmailCliente($new_id,'',0,true);
 					echo show_alerta2('A sua encomenda foi registada com sucesso.<br>Se tiver alguma questão por favor entre em contacto connosco.<br><br>A confirmação da sua encomenda segue abaixo:<br/>'.$message_mb,'ok2');
 					echo '<div class="cart-wrap text-center" id="print_order"><br>'.showInfoEncomenda($new_id,'800',1,'').'<br><center><button onclick="ImprimeConteudo(\'print_order\')" class="btn-form" style="max-width:200px">Imprimir</button></center><br></div>';
 				}
+			}
+			else
+			{
+				dotbright_checkout_show_error($checkout['status'],$checkout['retry_after']);
 			}
 		}
 	}
@@ -2569,6 +2618,35 @@ function carrinho_purchase()
 				}
 				return "";
 			}
+			function reporBotaoEncomenda()
+			{
+				var botao=document.getElementById('checkout-submit');
+				var formulario=document.encomendas;
+				if(!botao || !formulario) return;
+				document.getElementById('finalizar').value=0;
+				formulario.removeAttribute('aria-busy');
+				botao.value=botao.defaultValue;
+				botao.disabled=false;
+			}
+			function submeterEncomenda()
+			{
+				var botao=document.getElementById('checkout-submit');
+				var formulario=document.encomendas;
+				if(!botao || !formulario || botao.disabled) return;
+				botao.disabled=true;
+				botao.value=botao.getAttribute('data-pending-label');
+				formulario.setAttribute('aria-busy','true');
+				document.getElementById('finalizar').value=1;
+				try {
+					formulario.submit();
+				} catch(erro) {
+					reporBotaoEncomenda();
+					throw erro;
+				}
+			}
+			window.addEventListener('pageshow', function(evento) {
+				if(evento.persisted) reporBotaoEncomenda();
+			});
 			<?php if(is_array($dados_cliente)){?>
 			function validar_encomenda()
 			{
@@ -2651,8 +2729,7 @@ function carrinho_purchase()
 				}
 				if(validado)
 				{
-					document.getElementById('finalizar').value=1;
-					document.encomendas.submit();
+					submeterEncomenda();
 				}
 			}
 			function changeEndereco(tipo,el,val)
@@ -2775,8 +2852,7 @@ function carrinho_purchase()
 
 				if(validado)
 				{
-					document.getElementById('finalizar').value=1;
-					document.encomendas.submit();
+					submeterEncomenda();
 				}
 			}
 			function validarNovoEndereco()
@@ -2791,9 +2867,19 @@ function carrinho_purchase()
 			}
 			<?php }?>
 			</script>
-			<?php if(isset($_GET['erro']) && intval($_GET['erro']) == 1){ echo show_alerta2('Por favor verifique os dados da sua encomenda,existem campos que não são válidos!','alert');}?>
+			<?php
+			if(isset($_GET['erro']) && intval($_GET['erro']) == 1)
+			{
+				$camposInvalidos=isset($_GET['erro_msg']) && is_string($_GET['erro_msg']) ? explode('|',$_GET['erro_msg']) : array();
+				$mensagemErro=in_array('mbway_tel',$camposInvalidos,true)
+					? 'Indique o número de telemóvel associado à sua aplicação MB WAY.'
+					: 'Por favor, verifique os dados da sua encomenda.';
+				echo show_alerta2($mensagemErro,'alert');
+			}
+			?>
 			<form action="<?php echo seo('pages.php?page_id='.$GLOBALS['cart_purchage_id']); ?>" method="post" name="encomendas" id="encomendas" class="encomendas">
 				<input type="hidden" name="finalizar" id="finalizar" value="0"/>
+				<input type="hidden" name="checkout_attempt" value="<?=dotbright_checkout_form_attempt();?>"/>
 				<input type="hidden" name="submitform" id="submitform" value="0"/>
 				<div class="shop_left_top"> <!-- 2794 -->
 					<h1 class="titulo_b"><?=getLinguas('key_shop_title',$GLOBALS['site_lang']); ?></h1>
@@ -2978,17 +3064,7 @@ function carrinho_purchase()
 						{
 							$m_metodoenvio=$metodoEnvioObj['ID'];
 							showLayoutMetodosExpedicao($m_metodoenvio,1,$m2_pais);
-							// SE NÃO EXISTIREM CONFIGURAÇÕES DE MULTIPORTES ATIVAS VAMOS ATIVAR OS PORTES NORMAIS
-
-							$portes_adicionais=getPortesCarrinho($m_metodoenvio,$m2_pais);
-
-							//echo "portes_adicionais=$portes_adicionais($m_metodoenvio,$m_pais)";
-
-							$valor_portes_gratuitos=getPortesGratuitos();
-							if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
-							{
-								$portes_adicionais=0;
-							}
+							$portes_adicionais=getPortesBaseCheckout($totalEncomenda,$m_metodoenvio,$m2_pais);
 						}
 					}
 
@@ -3146,7 +3222,7 @@ function carrinho_purchase()
 					<div class="row botoes-cart">
 					<!-- <div class="col-md-3 text-center">&nbsp;</div> -->
 					<!-- <div class="col-md-3 text-center"><button type="button" class="button3" onclick="ImprimeHtml('shopping-cart')">Imprimir Carrinho</button></div> -->
-					<div class="col-md-12 text-center"><input type="button" class="button3 btn-primary" value="<?=getLinguas('key_send_encomenda',$GLOBALS['site_lang']);?>" onclick="validar_encomenda()"></div>
+					<div class="col-md-12 text-center"><input type="button" id="checkout-submit" class="button3 btn-primary" value="<?=getLinguas('key_send_encomenda',$GLOBALS['site_lang']);?>" data-pending-label="<?=$GLOBALS['site_lang'] === 'pt' ? 'A registar a encomenda…' : 'Placing your order…';?>" onclick="validar_encomenda()"></div>
 					<!-- <div class="col-md-3 text-center">&nbsp;</div> -->
 					</div>
 				</div>
@@ -3945,7 +4021,7 @@ function carrinho_small_calcula_total($hide=0)
 				{
 					$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m_pais);
 					$valor_portes_gratuitos=getPortesGratuitos();
-					if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
+					if(encomendaTemPortesGratuitos($totalEncomenda,$valor_portes_gratuitos))
 					{
 						$PortesCarrinho=0;
 					}
@@ -3956,7 +4032,7 @@ function carrinho_small_calcula_total($hide=0)
 		$valor_portes_gratuitos=getPortesGratuitos();
 		if($valor_portes_gratuitos>0)
 		{
-			if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
+			if(encomendaTemPortesGratuitos($totalEncomenda,$valor_portes_gratuitos))
 			{
 				$PortesCarrinho=$total_custos_logisticos;
 			}
@@ -4256,7 +4332,7 @@ function carrinho_small_visualiza($hide=0)
 				{
 					$PortesCarrinho=getPortesCarrinho($m_metodoenvio,$m_pais);
 					$valor_portes_gratuitos=getPortesGratuitos();
-					if( round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] ), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
+					if(encomendaTemPortesGratuitos($totalEncomenda,$valor_portes_gratuitos))
 					{
 						$PortesCarrinho=0;
 					}
@@ -4272,7 +4348,7 @@ function carrinho_small_visualiza($hide=0)
 		$valor_portes_gratuitos=getPortesGratuitos();
 		if($valor_portes_gratuitos>0)
 		{
-			if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
+			if(encomendaTemPortesGratuitos($totalEncomenda,$valor_portes_gratuitos))
 			{
 				$PortesCarrinho=$total_custos_logisticos;
 			}
@@ -5123,13 +5199,13 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 
 					//echo 'VALOR PARA PORTE GRATUITOS='.($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']);
 
-					if(round(($totalEncomenda['TOTALCIVA'] - $totalEncomenda['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']), 2) <= round((float) $valor_portes_gratuitos, 2) && $valor_portes_gratuitos > 0)
+					if(encomendaTemPortesGratuitos($totalEncomenda,$valor_portes_gratuitos))
 					{
 						$PortesCarrinho=$total_custos_logisticos;
 					}
 					if($PortesCarrinho > 0 && $GLOBALS['mostrar_portes_gratuitos_falta_msg']==1 && $valor_portes_gratuitos>0)
 					{
-						$portes_msg_promo = '<span style="color:#137eb6">Portes gratuitos em compras at&eacute; '.numberformat($valor_portes_gratuitos).' (i)</span>';
+						$portes_msg_promo = '<span style="color:#137eb6">Pagamento a pronto com portes gratuitos acima de '.numberformat($valor_portes_gratuitos).'.</span>';
 					}
 				}
 
@@ -6008,12 +6084,17 @@ function get_purchase_info($enc_id)
 	$rs->db_close();
 	return array('enc_cabecalho'=>$enc_cabecalho,'enc_produtos'=>$enc_produtos);
 }
-function enviarEmailCliente($id_enc,$msg='',$estado=0)
+function enviarEmailCliente($id_enc,$msg='',$estado=0,$confirmacaoCheckout=false)
 {
 	global $FromName,$usar_token_enc;
 	$message=array();
 	$enc_info=get_purchase_info($id_enc);
 	$enc_state=estado_encomenda($estado,$GLOBALS['site_lang']);
+	if($confirmacaoCheckout && $estado === 0 && $GLOBALS['site_lang'] === 'pt')
+	{
+		$enc_state['titulo']='Recebida';
+		$enc_state['texto']='<p>Recebemos a sua encomenda n.º [n_enc]. Consulte abaixo os dados da encomenda e siga as instruções do método de pagamento selecionado.</p>';
+	}
 	$message['body']=showInfoEncomenda($id_enc,'800',1,$enc_state['texto']);
 	$body=array(
 				'[n_enc]'=>$id_enc,
@@ -6278,6 +6359,25 @@ function getLinhasPortes($metodo_expedicao='',$pais)
 
 	return $result;
 }
+function encomendaTemPortesGratuitos($totais,$limite)
+{
+	if($limite <= 0)return false;
+
+	$subtotal=$totais['TOTALCIVA'] - $totais['VALOR_TOTAL_DE_ARTIGOS_COM_CUSTOS_LOGISTICOS']
+		+ $totais['TOTAL_GARANTIA'] + $totais['TOTAL_EXTRAS'];
+	return round($subtotal,2) > round((float)$limite,2);
+}
+function getPortesBaseCheckout($totais,$metodo,$pais)
+{
+	if(empty($totais['TEM_PORTES']) || !empty($GLOBALS['carrinho_conf']['tem_multiportes'])
+		|| encomendaTemPortesGratuitos($totais,getPortesGratuitos()))
+	{
+		return 0;
+	}
+	$envio=getEncomendaMetodoExpedicao($metodo,1,$pais);
+	if(!$envio || !empty($envio['Gratis']))return 0;
+	return getPortesCarrinho((int)$envio['ID'],$pais ?: 165);
+}
 function getPortesGratuitos()
 {
 	global $DB_host,$DB_user,$DB_pass,$DB_name;
@@ -6396,7 +6496,7 @@ function tratarMetodosPagamento($idEncomenda,$idMetodo,$totalEncomenda)
 			case MP_TP_HIPAY:
 				$return=getMetodoPagamentoHipayGateway($idEncomenda);
 				break;
-			case MP_TP_EASYPAY:
+			case defined('MP_TP_EASYPAY') ? constant('MP_TP_EASYPAY') : -1:
 				$return=getMetodoPagamentoEasypayGateway($idEncomenda);
 				break;
 			case MP_TP_MB_EASYPAY:
@@ -6407,11 +6507,11 @@ function tratarMetodosPagamento($idEncomenda,$idMetodo,$totalEncomenda)
 				limparEncomenda();
 				$return=getMetodoPagamentoMBSibsGateway($idEncomenda);
 				break;
-			case MP_TP_PAYSHOP_IFTHEN:
+			case defined('MP_TP_PAYSHOP_IFTHEN') ? constant('MP_TP_PAYSHOP_IFTHEN') : -1:
 				limparEncomenda();
 				$return=getMetodoPagamentoPayShopIfthenGateway($idEncomenda);
 				break;
-			case MP_TP_VISA_IFTHEN:
+			case defined('MP_TP_VISA_IFTHEN') ? constant('MP_TP_VISA_IFTHEN') : -1:
 				//limparEncomenda();
 				$return=getMetodoPagamentoVisaIfthenGateway($idEncomenda);
 				break;
