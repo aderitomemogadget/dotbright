@@ -775,7 +775,7 @@
 	<link href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/discovery.css?v=20261031a" rel="stylesheet">
 	<link href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/homepage-polish.css?v=20261030a" rel="stylesheet">
 	<script defer src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/homepage-polish.js?v=20261029c"></script>
-	<link href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/product-page-polish.css?v=20261031h" rel="stylesheet">
+	<link href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/product-page-polish.css?v=<?=filemtime(__DIR__.'/css/product-page-polish.css')?>" rel="stylesheet">
 	<script defer src="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/js/storefront-ux.js?v=20261029b"></script>
 	<link href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/catalogo_v_<?=dumpcache?>.css" rel="stylesheet" type="text/css">
 	<link href="<?=SITE_HTTP_URL?>external_api/pattern_lock/patternLock_v_<?=dumpcache?>.css" rel="stylesheet" type="text/css">
