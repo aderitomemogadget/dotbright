@@ -137,34 +137,48 @@ function recuperar_password()
 		<div class="titulo_d"><?php echo getLinguas('key_alterar_pass');?></div>
 		<div class="bloco_texto_d mbt"><?php echo getLinguas('key_repetepassword3');?></div>
 			<?php
-			$token = $_GET['token'];
-			$password_1 = $_POST['password_1'];
-			$nova_pass = $_POST['nova_pass'];
+			$submitted = isset($_POST['nova_pass']) || isset($_POST['password_1']) || isset($_POST['password_2']);
+			$token_value = $submitted ? (isset($_POST['nova_pass']) ? $_POST['nova_pass'] : '') : (isset($_GET['token']) ? $_GET['token'] : '');
+			$token = is_string($token_value) && preg_match('/\A[a-f0-9]{32}\z/i', $token_value) ? $token_value : '';
+			$password_1 = isset($_POST['password_1']) && is_string($_POST['password_1']) ? $_POST['password_1'] : '';
+			$password_2 = isset($_POST['password_2']) && is_string($_POST['password_2']) ? $_POST['password_2'] : '';
+			$alterou = false;
+			$valid_token = false;
 
-			if ($password_1 != '')
+			if ($token != '')
 			{
 				global $DB_host,$DB_user,$DB_pass,$DB_name,$site_http_url;
 				$db_link = db_opendb_conection($DB_host,$DB_user,$DB_pass);
 				$dados1 = new DataObj;
-				$sql = "Select * from clientes where token_pass='$nova_pass'";
+				$sql = "SELECT ID FROM clientes WHERE token_pass='$token'";
 				$hRes = $dados1->db_open($db_link,$DB_name,$sql);
-				if (!$dados1->EOF())
+				if ($hRes && !$dados1->EOF())
 				{
-					$alterou = 1;
-					$id = $dados1->db_data['ID'];
-					$username = $dados1->db_data['Username'];
-					$estado = $dados1->db_data['Ativo'];
-					$sql2 = "UPDATE clientes SET Password='".encripta($password_1)."',token_pass='' WHERE Username='$username' and token_pass='$nova_pass'";
-					$res = Runquery($db_link,$DB_name,$sql2);
-					$msg = getLinguas('key_recuperar_pass_msg');
-					echo show_alerta($msg,'');
-
-					echo '<script>setTimeout(function(){window.location.href="'.SITE_HTTP_URL.'";},30000);</script>';
+					$valid_token = true;
+					if ($submitted && $password_1 !== '' && $password_1 === $password_2)
+					{
+						$id = intval($dados1->db_data['ID']);
+						$sql2 = "UPDATE clientes SET Password='".encripta($password_1)."',token_pass='' WHERE ID=$id AND token_pass='$token'";
+						$res = Runquery($db_link,$DB_name,$sql2);
+						$alterou = $res && $GLOBALS['db_affected_rows'] == 1;
+						if (!$alterou) echo show_alerta('Não foi possível alterar a password. Tente novamente ou peça uma nova ligação de recuperação.','');
+					}
 				}
 				$dados1->db_close();
 			}
+			if ($alterou)
+			{
+				echo show_alerta(getLinguas('key_recuperar_pass_msg'),'');
+				echo '<script>setTimeout(function(){window.location.href="'.SITE_HTTP_URL.'";},30000);</script>';
+			}
+			elseif (!$valid_token)
+			{
+				echo show_alerta('A ligação de recuperação é inválida ou já foi utilizada. Peça uma nova ligação de recuperação.','');
+			}
 			else
 			{
+				if ($submitted && ($password_1 === '' || $password_2 === '')) echo show_alerta('Preencha os dois campos de password.','');
+				elseif ($submitted && $password_1 !== $password_2) echo show_alerta('As passwords são diferentes.','');
 				?>
 				<form name="recupera_pass" action="<?php echo seo('pages.php?page_id='.intval($_GET['page_id']));?>" method="post" onsubmit="return validar_campos();">
 					<input type="hidden" name="nova_pass" value="<?=$token; ?>" id="m_email" />
@@ -587,7 +601,7 @@ function show_registo_cliente()
         }
         if ($_POST['login'] == 1)
         {
-            if (clean_var($_POST['m_password']) != '') {
+            if (isset($_POST['m_password']) && is_string($_POST['m_password']) && $_POST['m_password'] !== '') {
                 $x_password[2] = clean_var($_POST['m_password']);
                 $x_password[3] = ' has-success ';
             } else {
@@ -687,7 +701,8 @@ function show_registo_cliente()
             {
                 $_SESSION['ss_cli_ft']++;//adiciona tentativa
                 $m_email = clean_var($_POST['m_email']);
-                $m_password = clean_var($_POST['m_password']);
+                $password_raw = $_POST['m_password'];
+                $m_password = clean_var($password_raw);
                 $referer = clean_var($_POST['referer']);
                 $db_link = db_opendb_conection($DB_host,$DB_user,$DB_pass);
                 $logins_rs = new DataObj;
@@ -714,7 +729,8 @@ function show_registo_cliente()
 	                        $sql = "UPDATE clientes SET failed_attempts=failed_attempts+1 WHERE ID=".$logins_rs->db_data['ID'];
 	                        Runquery($db_link,$DB_name,$sql);
 	                        $admin = $_POST['admin'];
-	                        if((encripta($m_password) == $logins_rs->db_data['Password']) || ($admin==1 && $m_password == $logins_rs->db_data['Password']) )
+	                        // Preserve legacy registration passwords and accept exact passwords saved by recovery.
+	                        if((encripta($password_raw) === $logins_rs->db_data['Password']) || ($m_password !== '' && encripta($m_password) === $logins_rs->db_data['Password']) || ($admin==1 && $m_password == $logins_rs->db_data['Password']) )
 							{
 	                            global $cli_id,$cli_token;
 	                            $cli_id = $_SESSION['ss_cli_id'] = $logins_rs->db_data['ID'];
@@ -775,8 +791,13 @@ function show_registo_cliente()
                     $nm = $dbo->db_data['Nome'];
                     $apl = $dbo->db_data['Apelido'];
                     $dbo->db_close();
-                    $token = md5($username);
-                    Runquery($db_link,$GLOBALS['DB_name'],"UPDATE clientes SET token_pass='$token' WHERE Username='$username'");
+                    $token = bin2hex(random_bytes(16));
+                    $saved = Runquery($db_link,$GLOBALS['DB_name'],"UPDATE clientes SET token_pass='$token' WHERE Username='".addslashes($username)."'");
+                    if (!$saved || $GLOBALS['db_affected_rows'] != 1)
+                    {
+                        echo show_alerta2('Não foi possível iniciar a recuperação da password. Tente novamente.');
+                        return;
+                    }
 
                     $body = array
                     (

@@ -40,7 +40,7 @@ if(strpos($_SERVER['SCRIPT_NAME'], '/admin/') === false)
 	{
 		foreach($_POST as $key=>$val)
 		{
-			if($key!='m_password' && $key!='m_password_repete')
+			if($key!='m_password' && $key!='m_password_repete' && $key!='password_1' && $key!='password_2')
 			{
 				if($val && is_string($val))
 				{
