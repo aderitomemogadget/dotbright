@@ -97,120 +97,74 @@ function verificar_conta()
 }
 function recuperar_password()
 {
+	$submitted = isset($_POST['nova_pass']) || isset($_POST['password_1']) || isset($_POST['password_2']);
+	$token_value = $submitted ? (isset($_POST['nova_pass']) ? $_POST['nova_pass'] : '') : (isset($_GET['token']) ? $_GET['token'] : '');
+	$token = is_string($token_value) && preg_match('/\A[a-f0-9]{32}\z/i', $token_value) ? $token_value : '';
+	$password_1 = isset($_POST['password_1']) && is_string($_POST['password_1']) ? $_POST['password_1'] : '';
+	$password_2 = isset($_POST['password_2']) && is_string($_POST['password_2']) ? $_POST['password_2'] : '';
+	$alterou = false;
+	$valid_token = false;
+	$reset_error = '';
 
-	?>
-	<script language="JavaScript" type="text/JavaScript">
-
-		function validar_campos()
+	if ($token != '')
+	{
+		global $DB_host,$DB_user,$DB_pass,$DB_name,$site_http_url;
+		$db_link = db_opendb_conection($DB_host,$DB_user,$DB_pass);
+		$dados1 = new DataObj;
+		$sql = "SELECT ID FROM clientes WHERE token_pass='$token'";
+		$hRes = $dados1->db_open($db_link,$DB_name,$sql);
+		if ($hRes && !$dados1->EOF())
 		{
-			var password_1 = document.forms["recupera_pass"]["password_1"].value;
-			var password_2 = document.forms["recupera_pass"]["password_2"].value;
-			if (password_1 == '')
+			$valid_token = true;
+			if ($submitted && $password_1 !== '' && $password_1 === $password_2)
 			{
-				Apprise("O campo 'Nova Password' não está preenchido.");
-				return false;
+				$id = intval($dados1->db_data['ID']);
+				$sql2 = "UPDATE clientes SET Password='".encripta($password_1)."',token_pass='' WHERE ID=$id AND token_pass='$token'";
+				$res = Runquery($db_link,$DB_name,$sql2);
+				$alterou = $res && $GLOBALS['db_affected_rows'] == 1;
+				if (!$alterou) $reset_error = 'Não foi possível alterar a password. Tente novamente ou peça uma nova ligação de recuperação.';
 			}
-			else if (password_2 == '')
-			{
-				Apprise("O campo 'Repita nova Password' não está preenchido.");
-				return false;
-			}
-			else if (password_1 != '' && password_2 != '')
-			{
-				if (password_1 == password_2)
-				{
-					return true;
-				}
-				else
-				{
-					Apprise("As passwords são diferentes");
-					return false;
-				}
-			}
-			return false;
 		}
-	</script>
-
-	<div class="row">
-		<div class="col-sm-12 col-sm-3 col-md-3 hidden-xs"></div>
-		<div class="col-xs-12 col-sm-6 col-md-6">
-		<div class="titulo_d"><?php echo getLinguas('key_alterar_pass');?></div>
-		<div class="bloco_texto_d mbt"><?php echo getLinguas('key_repetepassword3');?></div>
-			<?php
-			$submitted = isset($_POST['nova_pass']) || isset($_POST['password_1']) || isset($_POST['password_2']);
-			$token_value = $submitted ? (isset($_POST['nova_pass']) ? $_POST['nova_pass'] : '') : (isset($_GET['token']) ? $_GET['token'] : '');
-			$token = is_string($token_value) && preg_match('/\A[a-f0-9]{32}\z/i', $token_value) ? $token_value : '';
-			$password_1 = isset($_POST['password_1']) && is_string($_POST['password_1']) ? $_POST['password_1'] : '';
-			$password_2 = isset($_POST['password_2']) && is_string($_POST['password_2']) ? $_POST['password_2'] : '';
-			$alterou = false;
-			$valid_token = false;
-
-			if ($token != '')
-			{
-				global $DB_host,$DB_user,$DB_pass,$DB_name,$site_http_url;
-				$db_link = db_opendb_conection($DB_host,$DB_user,$DB_pass);
-				$dados1 = new DataObj;
-				$sql = "SELECT ID FROM clientes WHERE token_pass='$token'";
-				$hRes = $dados1->db_open($db_link,$DB_name,$sql);
-				if ($hRes && !$dados1->EOF())
-				{
-					$valid_token = true;
-					if ($submitted && $password_1 !== '' && $password_1 === $password_2)
-					{
-						$id = intval($dados1->db_data['ID']);
-						$sql2 = "UPDATE clientes SET Password='".encripta($password_1)."',token_pass='' WHERE ID=$id AND token_pass='$token'";
-						$res = Runquery($db_link,$DB_name,$sql2);
-						$alterou = $res && $GLOBALS['db_affected_rows'] == 1;
-						if (!$alterou) echo show_alerta('Não foi possível alterar a password. Tente novamente ou peça uma nova ligação de recuperação.','');
-					}
-				}
-				$dados1->db_close();
-			}
-			if ($alterou)
-			{
-				echo show_alerta(getLinguas('key_recuperar_pass_msg'),'');
-				echo '<script>setTimeout(function(){window.location.href="'.SITE_HTTP_URL.'";},30000);</script>';
-			}
-			elseif (!$valid_token)
-			{
-				echo show_alerta('A ligação de recuperação é inválida ou já foi utilizada. Peça uma nova ligação de recuperação.','');
-			}
-			else
-			{
-				if ($submitted && ($password_1 === '' || $password_2 === '')) echo show_alerta('Preencha os dois campos de password.','');
-				elseif ($submitted && $password_1 !== $password_2) echo show_alerta('As passwords são diferentes.','');
-				?>
-				<form name="recupera_pass" action="<?php echo seo('pages.php?page_id='.intval($_GET['page_id']));?>" method="post" onsubmit="return validar_campos();">
-					<input type="hidden" name="nova_pass" value="<?=$token; ?>" id="m_email" />
-
-					<div class="form-group">
-						<label for="m_email"><?php echo getLinguas('key_password2'); ?>
-							<span class="mandatory">*</span></label>
-						<input id="m_email" autocomplete="off" type="password" value="" name="password_1" class="form-control" />
+		$dados1->db_close();
+	}
+	if ($submitted && ($password_1 === '' || $password_2 === '')) $reset_error = 'Preencha os dois campos de password.';
+	elseif ($submitted && $password_1 !== $password_2) $reset_error = 'As passwords são diferentes.';
+	$login_url = htmlspecialchars(seo('pages.php?page_id='.$GLOBALS['registo_page_id']), ENT_QUOTES, 'UTF-8');
+	$recovery_url = htmlspecialchars(seo('pages.php?page_id='.$GLOBALS['registo_page_id']).'?recupera=1', ENT_QUOTES, 'UTF-8');
+	?>
+	<section class="account-recovery" aria-labelledby="recovery-title">
+		<div class="account-recovery__card">
+			<h1 id="recovery-title"><?php echo $alterou ? 'Palavra-passe alterada' : (!$valid_token ? 'Ligação indisponível' : 'Definir nova palavra-passe'); ?></h1>
+			<?php if ($alterou) { ?>
+				<p class="account-recovery__description" role="status"><?php echo getLinguas('key_recuperar_pass_msg'); ?> Já pode iniciar sessão com a sua nova palavra-passe.</p>
+				<a class="account-recovery__submit" href="<?=$login_url; ?>">Iniciar sessão <span aria-hidden="true">&rarr;</span></a>
+			<?php } elseif (!$valid_token) { ?>
+				<p class="account-recovery__description" role="alert">A ligação de recuperação é inválida ou já foi utilizada. Peça uma nova ligação de recuperação.</p>
+				<a class="account-recovery__submit" href="<?=$recovery_url; ?>">Pedir nova ligação <span aria-hidden="true">&rarr;</span></a>
+			<?php } else { ?>
+				<p class="account-recovery__description" id="reset-description">Escolha uma nova palavra-passe para a sua conta e repita-a no campo de confirmação.</p>
+				<?php if ($reset_error !== '') { ?>
+					<div class="account-recovery__error" id="reset-error" role="alert"><?=$reset_error; ?></div>
+				<?php } ?>
+				<form name="recupera_pass" action="<?php echo htmlspecialchars(seo('pages.php?page_id='.intval($_GET['page_id'])), ENT_QUOTES, 'UTF-8'); ?>" method="post" oninput="this.elements.password_2.setCustomValidity('');" onsubmit="this.elements.password_2.setCustomValidity(this.elements.password_1.value === this.elements.password_2.value ? '' : 'As palavras-passe são diferentes.'); return this.reportValidity();">
+					<input type="hidden" name="nova_pass" value="<?=$token; ?>">
+					<div class="account-recovery__field">
+						<label for="reset-password">Nova palavra-passe</label>
+						<input id="reset-password" autocomplete="new-password" type="password" name="password_1" required aria-describedby="reset-description<?php echo $reset_error !== '' ? ' reset-error' : ''; ?>">
 					</div>
-
-					<div class="form-group">
-						<label for="m_email"><?php echo getLinguas('key_repetepassword2'); ?>
-							<span class="mandatory">*</span></label>
-						<input id="m_email" autocomplete="off" type="password" value="" name="password_2" class="form-control" />
+					<div class="account-recovery__field">
+						<label for="reset-password-confirm">Confirmar nova palavra-passe</label>
+						<input id="reset-password-confirm" autocomplete="new-password" type="password" name="password_2" required<?php echo $reset_error !== '' ? ' aria-describedby="reset-error"' : ''; ?>>
 					</div>
-
-					<div class="form-group">
-						<input type="submit" value="SUBMETER" class="button3">
-
-						<div class="recuperar-registo pull-right">
-							<span class="mandatory">(*)</span> <?php echo getLinguas('key_cliente_campoobrigatorio'); ?>
-						</div>
-					</div>
+					<button class="account-recovery__submit" type="submit">Guardar nova palavra-passe <span aria-hidden="true">&rarr;</span></button>
 				</form>
-				<?php
-			}
-			?>
+			<?php } ?>
+			<?php if (!$alterou) { ?>
+				<a class="account-recovery__back" href="<?=$login_url; ?>"><span aria-hidden="true">&larr;</span> Voltar ao login</a>
+			<?php } ?>
 		</div>
-		<div class="col-sm-12 col-sm-3 col-md-3 hidden-xs"></div>
-	</div>
-<?php
-
+	</section>
+	<?php
 }
 function show_registo_cliente()
 {
