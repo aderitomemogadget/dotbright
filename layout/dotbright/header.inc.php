@@ -745,7 +745,7 @@
 	<link rel="stylesheet"  href="<?=SITE_HTTP_URL?>external_api/site/slider_blocos/css/lightslider_v_<?=dumpcache?>.css">
 	<!-- MEDIAS -->
 	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>core/media/slides/js3/jquery.bxslider.css" type="text/css" media="all">
-	<link rel="stylesheet" type="text/css" media="all" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/template_v_<?=dumpcache;?>.css">
+	<link rel="stylesheet" type="text/css" media="all" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/template_v_<?=dumpcache;?>.css?v=<?=filemtime(__DIR__.'/css/template.css');?>">
 	<!-- PRODUTOS/FILTROS -->
 	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/template_blocos_v_<?=dumpcache?>.css" type="text/css" media="all">
 	<link rel="stylesheet" href="<?=SITE_HTTP_URL?>layout/<?=PROJETO?>/css/template_cart_v_<?=dumpcache?>.css" type="text/css" media="all">

@@ -14,7 +14,7 @@ function load_recovery_functions() {
     $root = dirname(__DIR__);
     $source = file_get_contents($root.'/core/special.php');
     foreach (array('clean_var'=>'referer_dir', 'recuperar_password'=>'show_registo_cliente',
-        'show_registo_cliente'=>'save_endereco') as $name=>$next) {
+        'show_registo_cliente'=>'save_endereco', 'showFormRecuperarPassword'=>'showFormRegisto') as $name=>$next) {
         $start = strpos($source, 'function '.$name.'(');
         $end = strpos($source, 'function '.$next.'(', $start);
         eval(substr($source, $start, $end-$start));
@@ -68,7 +68,7 @@ if (isset($argv[1]) && $argv[1] === '--request') {
     define('SITE_HTTP_URL', 'https://store.example.test/');
     $GLOBALS += array('DB_host'=>'', 'DB_user'=>'', 'DB_pass'=>'', 'DB_name'=>'test',
         'site_lang'=>'pt', 'site_http_url'=>SITE_HTTP_URL, 'registo_validar_email'=>1,
-        'recuperar_page_id'=>105, 'template_forgotpass'=>13,
+        'recuperar_page_id'=>105, 'registo_page_id'=>5, 'template_forgotpass'=>13,
         'key_erro13'=>array('pt'=>'WRONG_PASSWORD'), 'key_erro11'=>array('pt'=>'UNKNOWN_USER'),
         'key_erro14'=>array('pt'=>'INACTIVE'), 'checks'=>0);
     $db = new PDO('sqlite::memory:');

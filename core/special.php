@@ -810,8 +810,7 @@ function show_registo_cliente()
                     $message = template_email($GLOBALS['template_forgotpass'],$body);
                     send_email($m_email,$message['subject'],$message['body']);
 
-                    echo show_alerta2(getLinguas('key_dentmomentos',$GLOBALS['site_lang']));
-                    echo '<script type="text/javascript">setTimeout(function(){window.location.href="'.$GLOBALS['site_http_url'].'index.php";},30000);</script>';
+                    showFormRecuperarPassword(true);
 
                 }
 				else
@@ -3410,70 +3409,50 @@ function login_form($redir = 0)
     }
 }
 
-function showFormRecuperarPassword()
+function showFormRecuperarPassword($email_sent = false)
 {
     $m_email = '';
-    if (isset($_POST['m_email'])) $m_email = htmlentities($_POST['m_email']);
+    if (isset($_POST['m_email']) && is_string($_POST['m_email'])) $m_email = htmlspecialchars($_POST['m_email'], ENT_QUOTES, 'UTF-8');
+    $login_url = htmlspecialchars(seo('pages.php?page_id='.$GLOBALS['registo_page_id']), ENT_QUOTES, 'UTF-8');
     ?>
-    <script type="text/javascript">
-        function validar_recupera() {
-            var campos_obrigatorios = ["m_email"];
-            var form_name = 'recuperar_form';
-            var campos_preenchidos;
-            var i = 0;
-            while (i < campos_obrigatorios.length) {
-                var $cmp = $('#' + form_name + ' input[name="' + campos_obrigatorios[i] + '"]');
-                $cmp.closest('.form-group').removeClass('has-success');
-                $cmp.closest('.form-group').removeClass('has-error');
-                i = i + 1;
-            }
-            i = 0;
-            while (i < campos_obrigatorios.length) {
-                if (document.forms[form_name].elements[campos_obrigatorios[i]].value == "") {
-                    campos_preenchidos = 1;
-                    $('#' + form_name + ' input[name="' + campos_obrigatorios[i] + '"]').closest('.form-group').addClass('has-error');
-                }
-                i = i + 1;
-            }
-            if (campos_preenchidos == 1) {
-                new Apprise("<?php echo getLinguas('key_camposobr',$GLOBALS['site_lang'])?>");
-                return false;
-            }
-            return true;
-        }
-    </script><h1 class="text-center"><?php echo getLinguas('key_recuperar_pass',$GLOBALS['site_lang']) ?></h1>
-    <div class="row">
-        <div class="col-md-1"></div>
-        <div class="col-md-10">
-            <hr>
-            <div class="row">
-                <div class="col-md-4"></div>
-                <div class="col-md-4">
-                    <form id="recuperar_form" name="recuperar_form" method="post" onsubmit="return validar_recupera();">
-                        <input type="hidden" name="recupera" value="1">
-                        <input type="hidden" name="submit1" value="1"><br>
-                        <?php
-                        if ($GLOBALS['error_message'] != '') {
-                            echo show_alerta($GLOBALS['error_message'],'erro');
-                        }
-                        ?>
-                        <br>
-                        <div class="form-group <?php echo isset($GLOBALS['x_email'][3]) ? $GLOBALS['x_email'][3] : ''; ?>">
-                            <input type="email" name="m_email" id="m_email" value="<?=$m_email; ?>" placeholder="<?php echo getLinguas('key_email',$GLOBALS['site_lang']) ?>" class="form-control">
-                        </div>
-
-                        <div class="form-group text-center">
-                            <input type="button" value="<?php echo getLinguas('key_submeter_cancel',$GLOBALS['site_lang']) ?>" class="button3" onclick="window.open('<?php echo seo('pages.php?page_id='.$GLOBALS['registo_page_id']); ?>','_self')">
-                            <input type="submit" value="<?php echo getLinguas('key_submeter_rec',$GLOBALS['site_lang']) ?>" class="button3">
-                        </div>
-                        <br><br>
-                    </form>
-                </div>
-                <div class="col-md-4"></div>
+    <section class="account-recovery" aria-labelledby="recovery-title">
+        <div class="account-recovery__card">
+            <?php if ($email_sent) { ?>
+            <div class="account-recovery__icon account-recovery__icon--sent" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 6 9 7 9-7" />
+                </svg>
             </div>
+            <?php } ?>
+            <h1 id="recovery-title"><?php echo $email_sent ? 'Verifique o seu email' : getLinguas('key_recuperar_pass',$GLOBALS['site_lang']); ?></h1>
+            <?php if ($email_sent) { ?>
+                <div role="status">
+                    <p class="account-recovery__description">Enviámos uma ligação para recuperar a sua palavra-passe. Abra o email e siga as instruções para voltar a aceder à sua conta.</p>
+                    <div class="account-recovery__note">
+                        <strong>Não encontra o email?</strong>
+                        <p>Aguarde alguns minutos e verifique a pasta de spam ou correio não solicitado.</p>
+                    </div>
+                </div>
+                <a class="account-recovery__submit" href="<?=$login_url; ?>">Voltar ao login <span aria-hidden="true">&rarr;</span></a>
+            <?php } else { ?>
+                <p class="account-recovery__description" id="recovery-description">Indique o email associado à sua conta. Vamos enviar-lhe uma ligação para definir uma nova palavra-passe.</p>
+                <form id="recuperar_form" name="recuperar_form" method="post">
+                    <input type="hidden" name="recupera" value="1">
+                    <input type="hidden" name="submit1" value="1">
+                    <?php if (!empty($GLOBALS['error_message'])) { ?>
+                        <div class="account-recovery__error" id="recovery-error" role="alert"><?php echo $GLOBALS['error_message']; ?></div>
+                    <?php } ?>
+                    <div class="account-recovery__field">
+                        <label for="recovery-email"><?php echo getLinguas('key_email',$GLOBALS['site_lang']); ?></label>
+                        <input type="email" name="m_email" id="recovery-email" value="<?=$m_email; ?>" placeholder="nome@exemplo.pt" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required aria-describedby="recovery-description<?php echo !empty($GLOBALS['error_message']) ? ' recovery-error' : ''; ?>"<?php echo !empty($GLOBALS['error_message']) ? ' aria-invalid="true"' : ''; ?>>
+                    </div>
+                    <button class="account-recovery__submit" type="submit">Enviar email de recuperação <span aria-hidden="true">&rarr;</span></button>
+                </form>
+                <a class="account-recovery__back" href="<?=$login_url; ?>"><span aria-hidden="true">&larr;</span> Voltar ao login</a>
+            <?php } ?>
         </div>
-        <div class="col-md-1"></div>
-    </div>
+    </section>
     <?php
 }
 
