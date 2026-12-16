@@ -71,3 +71,8 @@
   #reparacao-info .product-title { font-size: 20px; }
   #reparacao-info .db-repair-tabpanel { padding: 18px; }
 }
+
+#reparacao-info .db-repair-start { margin-top: 20px; }
+#reparacao-info .db-repair-start-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; min-height: 48px; padding: 13px 22px; border: 0; border-radius: 999px; background: var(--repair-orange); color: #fff; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.4; cursor: pointer; white-space: normal; }
+#reparacao-info .db-repair-start-button:hover { background: #d96100; }
+#reparacao-info .db-repair-start-button svg { width: 20px; height: 20px; flex: 0 0 20px; }

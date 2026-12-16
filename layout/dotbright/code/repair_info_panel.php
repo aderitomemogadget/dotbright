@@ -74,7 +74,8 @@ function dotbright_repair_info_panel($prods, $previous_panel)
     $html .= '</h1>';
     $html .= '<p class="db-repair-reference">REF: '.$escape($reference).'</p>';
     $html .= '<div class="db-repair-price">'.(isset($price[0]) ? $price[0] : '').'</div>';
-    $html .= '<span class="db-repair-piece-badge">'.$icon($piece_icon).$escape($piece).'</span></div>';
+    $html .= '<span class="db-repair-piece-badge">'.$icon($piece_icon).$escape($piece).'</span>';
+    $html .= '<div class="db-repair-start"><button type="button" class="db-repair-start-button" aria-controls="reparacao-formulario" onclick="reparacaoEtapa(2)">Iniciar pedido de reparação '.$icon('arrow').'</button></div></div>';
     $html .= '<div class="db-repair-facts">';
     $html .= '<div class="db-repair-fact db-repair-time"><span class="db-repair-icon">'.$icon('clock').'</span><div><span class="db-repair-caption">Tempo estimado de reparação</span><strong>'.$escape($quote['service']['time']).'</strong><details class="db-repair-time-note"><summary>Informação sobre o prazo</summary><p>O prazo é estimado e pode variar consoante a disponibilidade da peça, o diagnóstico e o volume de trabalho. Refere-se à reparação em loja; o prazo RRE é comunicado separadamente.</p></details></div></div>';
     $html .= '<div class="db-repair-fact"><span class="db-repair-icon">'.$icon('calendar').'</span><div><strong>Sem necessidade de marcação</strong><p>Sujeito à disponibilidade da peça.</p><a class="db-repair-whatsapp" href="'.$escape($whatsapp).'" target="_blank" rel="noopener noreferrer">'.$icon('chat').'Confirmar disponibilidade</a></div></div>';
