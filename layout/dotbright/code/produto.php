@@ -1350,9 +1350,9 @@ function ficha_produto($prods)
 
     if($reparacoes == 1)
     {
-    	$return .= '<div class="product row"> 
+        $return .= '<div class="product row db-rre-page">
     					<div class="col-xs-12 col-sm-12 col-md-12">'.ficha_p1_final($prods).'</div>
-    					<div class="col-xs-12 col-sm-12 col-md-12">'.prod_mais_vendido_reparacoes($fam2).'</div>
+                        <div class="col-xs-12 col-sm-12 col-md-12 db-rre-suggestions">'.prod_mais_vendido_reparacoes($fam2).'</div>
 	                </div>';
     }
     else
@@ -2061,6 +2061,10 @@ function ficha_p1_final($prods,$labels='')
 
     $reparacoes = 0;
     if (!empty($fam) && is_array($fam) && $fam['reparacoes'] == 1) $reparacoes = 1;
+    if($reparacoes == 1) {
+        require_once __DIR__.'/../../../core/repair_request.php';
+        $repair_quote = dotbright_repair_quote($prods);
+    }
 
 	$wish='';$res=0;
 	if($dados_cliente)
@@ -2139,10 +2143,11 @@ function ficha_p1_final($prods,$labels='')
     $return .= '<link rel="stylesheet" type="text/css" href="layout/'.PROJETO.'/vendor/photoswipe/photoswipe.min.css"></script> ';
     $return .= '<link rel="stylesheet" type="text/css" href="layout/'.PROJETO.'/vendor/photoswipe/default-skin/default-skin.min.css">';
     
-    $return .= '<div class="product product-single row" style="margin-top:50px">';
+    $return .= '<div class="product product-single row'.($reparacoes == 1 ? ' db-repair-panels' : '').'" style="margin-top:50px">';
     
 
-		$return .= '<div class="col-xs-12 col-sm-12 col-md-6">';
+		if($reparacoes == 1) $repair_info_start = strlen($return);
+		$return .= ($reparacoes == 1 ? '<div id="reparacao-info" class="col-xs-12 reparacao-painel"><h2 class="reparacao-etapa-titulo" tabindex="-1">Etapa 1 de 4 — Informação da reparação</h2>' : '<div class="col-xs-12 col-sm-12 col-md-6">');
 		$return .= $labels;
 
 
@@ -2364,21 +2369,7 @@ function ficha_p1_final($prods,$labels='')
 					}
 					if($prods['Ref_Ean']) $return .= '<span> <b>EAN:</b> '.$prods['Ref_Ean'].' | </span>';
 
-					if(substr_count($prods['prod_ref'],'BAT')>0 && substr($prods['prod_ref'],0,3)=='REP')
-					{
-						$return .= '<span> 12 MESES DE GARANTIA</span>';
-					}
-					else
-					{
-						if($prods['fam_id'] == '163')
-						{
-							$return .= '<span> 24 MESES DE GARANTIA</span>';
-						}
-						else
-						{
-							$return .= '<span> 36 MESES DE GARANTIA</span>';
-						}						
-					}
+                    $return .= '<span> '.strtoupper($repair_quote['warranty']).' DE GARANTIA</span>';
 					$return .= '</div>';
 					$capacidade = '';
 					if (preg_match("/\b(\d+GB)\b/", $prods['prod_nome'], $matches)) $capacidade = $matches[0];
@@ -2423,39 +2414,11 @@ function ficha_p1_final($prods,$labels='')
 
 					
 
-					$txt_campanhas = '';
-					if ($prods['prod_precos']['PROMOCAO'] == 1 && (strtotime($prods['prod_precos']['Promo_data_ini']) <= $today && strtotime($prods['prod_precos']['Promo_data_fim']) >=$today))$txt_campanhas = $prods['prod_precos']['Promo_descricao'];
-								
-					$return .= '<p class="our_price_display" itemtype="http://schema.org/Offer" itemscope="" itemprop="offers">';
-					if ($prods['prod_precos']['PROMOCAO'] == 1 && strtotime($prods['prod_precos']['Promo_data_fim']) >= strtotime($prods['prod_precos']['Promo_data_ini']) && $prods['prod_precos']['Promo_data_fim']!='0000-00-00' && $prods['prod_precos']['Promo_data_ini']!='0000-00-00')
-					{
-						$return .= '<div class="tag tag-promocao" style="font-size:30px;line-height:32px;font-weight:600;font-family:"Poppins",sans-serif">';
-							$return .= '<span style="font-size:16px;color:#ec870e">PVP:</span> <span style="color:#656565;text-decoration:line-through;font-size:18px;">'.numberformat($prods['prod_precos']['PVP'], 1).'</span> <span style="font-size:27px;color:#000;font-weight:800">'.numberformat($prods['prod_precos']['obj_promo'], 1).'</span><br>';
-						$return .= '</div>';
-					}
-					else
-					{
-						if($prods['prod_precos']['PVP'] > 0)
-						{
-							$pvp=$prods['prod_precos']['PVP'];
-					
-							if($prods['prod_precos']['IVA'] > 0)
-							{
-								$pvp_com_iva=$prods['prod_precos']['PVP'];
-								$pvp_sem_iva=($prods['prod_precos']['PVP']/(1+$prods['prod_precos']['IVA']/100));
-							}
-							else
-							{
-								$pvp_sem_iva=$prods['prod_precos']['PVP'];
-								$pvp_com_iva=($prods['prod_precos']['PVP']*(1+$prods['prod_precos']['IVA']/100));
-							}					
-							$return .= '<span style="font-size:16px;color:#ec870e">PVP:</span> 
-										<span style="font-size:27px;color:#000;font-weight:800">'.numberformat($pvp_com_iva, 1).'</span> <span style="font-size:17px;color:#000;font-weight:300">(já inclui IVA)</span>
-										<span style="font-size:10px">'.$txt_iva.'</span><br>';
-						}
-					}
-					$return .= '</p>';
-					if (!$reparacoes) $return .= sequra_product_widget($prods);
+                    $return .= '<p class="our_price_display" itemtype="http://schema.org/Offer" itemscope="" itemprop="offers">';
+                    $return .= '<span style="font-size:16px;color:#ec870e">PVP:</span> ';
+                    if($repair_quote['promotion']) $return .= '<span style="color:#656565;text-decoration:line-through;font-size:18px;">'.numberformat($repair_quote['old_price'], 1).'</span> ';
+                    $return .= '<span style="font-size:27px;color:#000;font-weight:800">'.numberformat($repair_quote['repair_gross'], 1).'</span><br>';
+                    $return .= '</p>';
 
 
 
@@ -2463,385 +2426,373 @@ function ficha_p1_final($prods,$labels='')
 
 				}
 
+		if($reparacoes == 1) $return .= '<button type="button" class="reparacao-avancar" onclick="reparacaoEtapa(2)">AVANÇAR PARA O PASSO SEGUINTE</button>';
     	$return .= '</div>';
+		if($reparacoes == 1) {
+			require_once __DIR__.'/repair_info_panel.php';
+			$repair_info_html = substr($return, $repair_info_start);
+			$return = substr($return, 0, $repair_info_start).dotbright_repair_info_panel($prods, $repair_info_html);
+		}
 
-		$return .= '<div class="product-detail col-md-6">';
+		$return .= ($reparacoes == 1 ? '<div id="reparacao-formulario" class="product-detail col-md-12" style="display:none">' : '<div class="product-detail col-md-6">');
 			$return .= '<div class="product-info">';
 
 				//if($reparacoes == 1 && $dados_cliente['cli_id']==36)
 				if($reparacoes == 1)
 				{
 					$return .= '<script>';
-						$return .= 'function passo1(){
-										$("#passo1").show();
-										$("#passo2").hide();
-										$("#passo3").hide();
-									}';
-
-						$return .= 'function passo2(){
-										var campos_obrigatorios=new Array("r_nome","r_recolha","r_cp","r_cidade","r_tel","r_email");
-										var campos_preenchidos;
-										for (var obj=0;obj < campos_obrigatorios.length;obj++) {
-											$("#" + campos_obrigatorios[obj]).closest(".form-group").removeClass("has-error");
-										}
-										for (var obj2=0;obj2 < campos_obrigatorios.length;obj2++) {
-											if($("#" + campos_obrigatorios[obj2]).val()=="" || $("#" + campos_obrigatorios[obj2]).val()==0){
-                            					campos_preenchidos=1;
-                            					$("#" + campos_obrigatorios[obj2]).closest(".form-group").addClass("has-error");
-                            				}
-                            			}
-
-                            			if (campos_preenchidos == 1)
-                            			{
-					                        Apprise("Para prosseguir para o próximo passo, necessita primeiro de preencher os campos necessários que estão identificados com uma cor diferente");
-					                        return false;
-					                    }
-
-										$("#passo2").show();
-										$("#passo1").hide();
-										$("#passo3").hide();
-
-										$("#step").val(2);
-									}';
+                        $return .= 'function reparacaoEtapa(etapa){
+                                        $("#reparacao-info").toggle(etapa == 1);
+                                        $("#reparacao-formulario").toggle(etapa != 1);
+                                        $("#form_repara").closest(".db-rre-page").find(".db-rre-suggestions").prop("hidden", etapa != 1);
+                                        $("#passo1").toggle(etapa == 2);
+                                        $("#passo2").toggle(etapa == 3);
+                                        $("#passo3").toggle(etapa == 4);
+                                        $("#step").val(etapa);
+                                        var painel = etapa == 1 ? $("#reparacao-info") : $("#passo" + (etapa - 1));
+                                        painel.find(".reparacao-etapa-titulo").trigger("focus");
+                                    }
+                                    function reparacaoAvancar(etapa){
+                                        var campos = etapa == 3 ? ["r_nome", "r_tel", "r_email"] : ["r_recolha", "r_cp", "r_cidade"];
+                                        if(etapa == 3 && $("#r_avaria").prop("required")) campos.push("r_avaria");
+                                        var primeiro = null;
+                                        campos.forEach(function(id){
+                                            var campo = $("#" + id);
+                                            var vazio = campo.val() == "" || campo.val() == 0;
+                                            if(id === "r_avaria") vazio = $.trim(campo.val()) === "";
+                                            campo.closest(".form-group").toggleClass("has-error", vazio);
+                                            if(vazio && !primeiro) primeiro = campo;
+                                        });
+                                        if(primeiro){
+                                            Apprise("Para prosseguir para o próximo passo, necessita primeiro de preencher os campos necessários que estão identificados com uma cor diferente");
+                                            primeiro.trigger("focus");
+                                            return false;
+                                        }
+                                        if(window.reparacaoValidarOpcoes && !window.reparacaoValidarOpcoes(etapa)) return false;
+                                        if(etapa == 4) passo3();
+                                        else reparacaoEtapa(etapa);
+                                        return false;
+                                    }';
 
 						$return .= 'function passo3(){
-										
 
-										var nome = $("#r_nome").val();
-										var recolha = $("#r_recolha").val();
-										var entrega = $("#r_entrega").val();
-										var cp = $("#r_cp").val();
-										var cidade = $("#r_cidade").val();
-										var telefone = $("#r_tel").val();
-										var email = $("#r_email").val();
-										var nif = $("#r_nif").val();
+
+										var nome = $.trim($("#r_nome").val());
+										var recolha = $.trim($("#r_recolha").val());
+										var entrega = $.trim($("#r_entrega").val()) || recolha;
+										var cp = $.trim($("#r_cp").val());
+										var cidade = $.trim($("#r_cidade").val());
+										var telefone = $.trim($("#r_tel").val());
+										var email = $.trim($("#r_email").val());
+
 										var periodoRecolha = $("#r_manha").is(":checked") ? "Manhã" : ($("#r_tarde").is(":checked") ? "Tarde" : "Não especificado");
-										var nome2 = $("#r_nome2").val();
-										var morada2 = $("#r_morada2").val();
-										var cp2 = $("#r_cp2").val();
-										var nif2 = $("#r_nif2").val();
-										var unlock = $("#r_unlock").val();
-									
+										var nome2 = $.trim($("#r_nome2").val());
+
+
+										var nif2 = $.trim($("#r_nif2").val());
+
+
 										$("#resumo_nome").text(nome);
+                                        $("#resumo_avaria").text($.trim($("#r_avaria").val()) || "—");
 										$("#resumo_recolha").text(recolha);
 										$("#resumo_entrega").text(entrega);
 										$("#resumo_CP").text(cp);
 										$("#resumo_cidade").text(cidade);
 										$("#resumo_telefone").text(telefone);
 										$("#resumo_email").text(email);
-										$("#resumo_nif").text(nif);
+
 										$("#resumo_periodoRecolha").text(periodoRecolha);
 
 										$("#resumo_nome2").text(nome2);
-										$("#resumo_morada").text(morada2);
-										$("#resumo_CP2").text(cp2);
-										$("#resumo_nif2").text(nif2);
-										$("#resumo_unlock").text(unlock);
 
-										console.log(morada2);
+
+										$("#resumo_nif2").text(nif2);
+
+
 
 										if(nome2=="")$("#resumo_nome2").text(nome);
-										if(morada2=="")$("#resumo_morada").text(recolha);
-										if(cp2=="")$("#resumo_CP2").text(cp);
-										if(nif2=="")$("#resumo_nif2").text(nif);
-										
 
-										$("#passo3").show();
-										$("#passo1").hide();
-										$("#passo2").hide();
 
-										$("#step").val(3);
+
+                                        if(window.reparacaoResumoOpcoes) window.reparacaoResumoOpcoes();
+
+
+										reparacaoEtapa(4);
 
 									}';
-						$return .= 'function passo4(){	
-										var campos_preenchidos=0;
-
-										if(document.getElementById("m_termos") && document.getElementById("m_termos").checked == false) {campos_preenchidos = 3;}
-										if(document.getElementById("m_termos1") && document.getElementById("m_termos1").checked == false) {campos_preenchidos = 4;}
-
-										if(campos_preenchidos==3){Apprise("Selecione que leu e aceita os Termos e Condições","erro");return false;}
-										else if(campos_preenchidos==4){Apprise("Selecione que leu e aceita os Termos de Confidencialidade","erro");return false;}
-
-										
-										var dados = $("#form_repara").serialize();
-										$.ajax({
-											type: "POST",
-											url: "ajax/form_rapara.php",
-											data: dados,
-											success: function(response) {Apprise(response);},
-											error: function() {Apprise("Não foi possivel enviar os seus dados, por favor tente novamente mais tarde");}
-										});
-									}';
-
-					$return .= 'function validaCampos(){
+						$return .= 'function passo4(){
+                            if(window.reparacaoEnviarPedido) return window.reparacaoEnviarPedido();
+                            window.alert("Aguarde o carregamento do formulário. Se necessário, atualize a página.");
+                            return false;
+                        }';
+                        $return .= 'function validaCampos(){
 										var step = $("#step").val();
 
-										if(step==1)passo2();
-										if(step==2)passo3();
-										if(step==3)passo4();
+										if(step==2)reparacaoAvancar(3);
+                                        else if(step==3)reparacaoAvancar(4);
+                                        else if(step==4)passo4();
 										return false;										
 									}';
 
 					$return .= '</script>';
 
 					$return .= '<div>';
-					$return .= '<style>';
+					$return .= '<link rel="stylesheet" href="layout/'.PROJETO.'/css/repair-customer-panel.css?v='.filemtime(__DIR__.'/../css/repair-customer-panel.css').'">';
+                    $return .= '<script defer src="layout/'.PROJETO.'/js/repair-request-panels.js?v='.filemtime(__DIR__.'/../js/repair-request-panels.js').'"></script>';
+                    $return .= '<script defer src="layout/'.PROJETO.'/js/repair-submission.js?v='.filemtime(__DIR__.'/../js/repair-submission.js').'"></script>';
+                    $return .= '<style>';
 					$return .= '.ri{padding-left:10px;padding-right:10px;width:100%;border-radius:10px;border:1px solid;background-color:transparent}';
+                    $return .= '.reparacao-painel{display:flow-root;max-width:900px;margin:0 auto;float:none}.reparacao-etapa-titulo{font-size:20px;margin:0 0 24px;color:#ff8900}.reparacao-etapa-titulo:focus{outline:none}.reparacao-navegacao{clear:both;padding-top:30px;display:flex;gap:12px;flex-wrap:wrap}.reparacao-avancar,.reparacao-voltar{border:0;border-radius:10px;padding:10px 18px;color:#fff;cursor:pointer}.reparacao-avancar{background:#ff8900}.reparacao-voltar{background:#9f9f9f}#reparacao-info>.reparacao-avancar{display:block;width:100%;margin-top:30px}#reparacao-formulario .product-info{width:100%;max-width:none;margin:0}#reparacao-formulario .reparacao-painel{width:100%}';
 					$return .= '</style>';
 					
 					$return .= '<form id="form_repara" name="form_repara" onsubmit="return validaCampos()">';
 
-						$return .= '<input type="hidden" id="step" value="1">';
+						$return .= '<input type="hidden" name="r_form_version" value="3"><input type="hidden" id="step" value="1">';
 						$return .= '<input type="hidden" id="prod_id" name="prod_id" value="'.$prods['prod_id'].'">';
 						$return .= '<div id="resposta"></div>';
 
 					
-						$return .= '<div id="passo1">';
+                        $m_padrao = 0;
+                        $repair_customer_panel = <<<'REPAIR_CUSTOMER_PANEL'
+<div id="passo1" class="reparacao-painel db-customer-panel" style="display:none">
+    <header class="db-customer-header">
+        <span class="db-customer-step"><b>2</b> Etapa 2 de 4</span>
+        <h2 class="reparacao-etapa-titulo" tabindex="-1">Dados do cliente</h2>
+    </header>
+    <div class="db-customer-grid">
+        <section class="db-customer-section" aria-labelledby="repair-customer-heading">
+            <h3 id="repair-customer-heading"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-3a9 9 0 0 1 18 0v3Z"/></svg><span>Dados do cliente</span></h3>
+            <div class="db-customer-fields">
+                <div class="db-customer-field db-customer-field-wide form-group">
+                    <label for="r_nome">Nome completo <span class="mandatory">*</span></label>
+                    <input id="r_nome" name="r_nome" type="text" class="ri" placeholder="Ex.: João Silva">
+                </div>
+                <div class="db-customer-field form-group">
+                    <label for="r_tel">Telefone <span class="mandatory">*</span></label>
+                    <input id="r_tel" name="r_tel" type="text" class="ri" placeholder="Ex.: 912 345 678">
+                </div>
+                <div class="db-customer-field form-group">
+                    <label for="r_email">Email <span class="mandatory">*</span></label>
+                    <input onchange="check_email()" maxlength="80" id="r_email" name="r_email" type="text" class="ri" placeholder="Ex.: joao@mail.pt">
+                </div>
 
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 1:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Insira os seus dados</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 2:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Detalhes da avaria</div><div style="border-radius:25px;height:10px;width:90%;background-color:#ffffff;border:solid 1px #ccc">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 3:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Resumo e conclusão do pedido</div><div style="border-radius:25px;height:10px;width:90%;background-color:#fffff;border:solid 1px #ccc">&nbsp;</div></div>';
-							
-							$return .= '<div style="width:100%;float:left;margin-top:50px;color:#ff8900;font-weight:600">DADOS PARA RECOLHA DO EQUIPAMENTO</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Nome completo  <span class="mandatory">*</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_nome" name="r_nome" type="text" class="ri">
-										</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Morada de recolha  <span class="mandatory">*</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_recolha" name="r_recolha" type="text" class="ri">
-										</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Morada de entrega <span style="font-weight:300">(Se diferente da de recolha)</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_entrega" name="r_entrega" type="text" class="ri">
-										</div>';
+                <div class="db-customer-field db-customer-field-wide form-group">
+                    <label for="r_avaria">Informações adicionais sobre a avaria REPAIR_FAULT_LABEL</label>
+                    <textarea id="r_avaria" name="r_avaria" class="ri" rows="4" maxlength="2000" REPAIR_FAULT_REQUIRED placeholder="Ex.: Ecrã partido, não liga, problemas de toque..."></textarea>
+                </div>
+            </div>
+        </section>
+        <section class="db-customer-section" aria-labelledby="repair-billing-heading">
+            <h3 id="repair-billing-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5ZM15 2v5h4M8 11h8M8 15h8M8 19h5"/></svg><span>Dados de faturação <small>(opcional)</small></span></h3>
+            <div class="db-customer-fields">
+                <div class="db-customer-field db-customer-field-wide form-group"><label for="r_nome2">Nome ou nome da empresa</label><input id="r_nome2" name="r_nome2" type="text" class="ri"></div>
+                <div class="db-customer-field db-customer-field-wide form-group"><label for="r_nif2">NIF / contribuinte</label><input id="r_nif2" name="r_nif2" type="text" class="ri" maxlength="30"></div>
+            </div>
+            <p class="db-repair-help">Se não preencher estes dados, a fatura será emitida em nome do cliente indicado no pedido.</p>
+        </section>
+        <section class="db-customer-section db-customer-access" aria-labelledby="repair-access-heading">
+            <h3 id="repair-access-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="8" r="5"/><path d="m12 12-9 9m2-2 2 2m0-6 2 2"/></svg><span>Acesso ao equipamento</span></h3>
+            <p>Para testarmos o equipamento e concluirmos alguns procedimentos de reparação, poderá ser necessário aceder ao sistema.</p>
+            <fieldset class="db-repair-options form-group" id="repair-access-options"><legend>Como pretende disponibilizar o acesso? <span class="mandatory">*</span></legend>
+                <label><input type="radio" name="r_acesso" value="remove" required> <span>Vou remover temporariamente o código de desbloqueio.</span></label>
+                <label><input type="radio" name="r_acesso" value="code"> <span>Vou indicar o código de desbloqueio.</span></label>
+                <label><input type="radio" name="r_acesso" value="pattern"> <span>Vou desenhar o padrão de desbloqueio.</span></label>
+                <label><input type="radio" name="r_acesso" value="refuse"> <span>Não pretendo facultar o acesso.</span></label>
+            </fieldset>
+            <div class="db-customer-fields">
+                <div class="db-customer-field db-customer-field-wide form-group" id="repair-access-code" data-repair-conditional hidden>
+                    <label for="r_unlock">Código de desbloqueio <span class="mandatory">*</span></label><input maxlength="10" id="r_unlock" name="r_unlock" type="text" class="ri" disabled autocomplete="off">
+                </div>
+                <div class="db-customer-field db-customer-field-wide form-group" id="repair-access-pattern" data-repair-conditional hidden>
+                    <label for="m_padrao">Padrão de desbloqueio <span class="mandatory">*</span></label>
+                    <div class="db-customer-pattern-controls">
+                        <input class="ri" type="text" name="m_padrao" id="m_padrao" value="" readonly disabled aria-label="Padrão desenhado">
+                        <input class="btn btn-default button-search" type="button" id="buttonpattern2" onclick="showpattern();$('#buttonpattern2').hide();$('#buttonpattern').show();" value="Mostrar">
+                        <input class="btn btn-default button-search" type="button" id="buttonpattern" onclick="hidepattern();$('#buttonpattern').hide();$('#buttonpattern2').show();" style="display:none" value="Esconder">
+                        <div id="mypattern" class="mhn-lock pattern_minha"></div>
+                        <button type="button" class="btn btn-default" id="repair-pattern-clear">Limpar e repetir</button>
+                    </div>
+                </div>
+            </div>
+            <div class="db-customer-notes">
+                <p id="repair-access-limit" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><span>Sem acesso ao equipamento, poderemos não conseguir realizar alguns testes ou concluir determinados procedimentos. Se necessário, explicaremos como poderá concluir os passos em falta após a devolução.</span></p>
+                <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg><span>O código é tratado de forma confidencial e utilizado apenas quando necessário para a reparação e os testes.</span></p>
+            </div>
+            <p style="margin-top:16px"><strong>Preparação para recolha do equipamento</strong><br>Prepare o seu equipamento para a recolha. Acondicione devidamente o equipamento para o transporte.</p>
+        </section>
+    </div>
+    <div class="reparacao-navegacao">
+        <button type="button" class="reparacao-voltar" onclick="reparacaoEtapa(1)">Voltar</button>
+        <button type="button" class="reparacao-avancar" onclick="reparacaoAvancar(3)">Continuar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+</div>
+REPAIR_CUSTOMER_PANEL;
+                        $repair_fault_required=dotbright_repair_fault_required($prods);
+                        $return .= str_replace(array('REPAIR_FAULT_LABEL','REPAIR_FAULT_REQUIRED'),array($repair_fault_required?'<span class="mandatory">*</span>':'(opcional)',$repair_fault_required?'required':''),$repair_customer_panel);
 
-							//-----------------------------
+                        $return .= <<<'REPAIR_ADDRESS_PANEL'
+<div id="passo2" class="reparacao-painel db-address-panel" style="display:none">
+    <div class="db-address-header">
+        <span class="db-address-step"><b>3</b> Etapa 3 de 4</span>
+        <h2 class="reparacao-etapa-titulo" tabindex="-1">Morada de recolha</h2>
+    </div>
+    <div class="db-address-content">
+        <div class="db-address-grid">
+            <section class="db-address-section" aria-labelledby="repair-collection-heading">
+                <h3 id="repair-collection-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Morada de recolha</span></h3>
+                <div class="db-address-fields">
+                    <div class="db-address-field db-address-field-wide form-group">
+                        <label for="r_recolha">Morada de recolha <span class="mandatory">*</span></label>
+                        <input id="r_recolha" name="r_recolha" type="text" class="ri" placeholder="Ex.: Avenida da República, n.º 123, 3.º Esq.">
+                    </div>
+                    <div class="db-address-field form-group">
+                        <label for="r_cp">Código Postal <span class="mandatory">*</span></label>
+                        <input id="r_cp" name="r_cp" type="text" class="ri" placeholder="Ex.: 4470-151">
+                    </div>
+                    <div class="db-address-field form-group">
+                        <label for="r_cidade">Cidade <span class="mandatory">*</span></label>
+                        <input id="r_cidade" name="r_cidade" type="text" class="ri" placeholder="Ex.: Maia">
+                    </div>
+                    <div class="db-address-field db-address-field-wide form-group"><label for="r_recolha_obs">Observações para a recolha <small>(opcional)</small></label><textarea id="r_recolha_obs" name="r_recolha_obs" class="ri" rows="3" maxlength="1000" placeholder="Ex.: Portaria, horário, etc."></textarea></div>
+                </div>
+                <fieldset class="db-address-period">
+                    <legend>Período preferencial de recolha</legend>
+                    <div class="db-address-period-options">
+                        <label for="r_manha"><input id="r_manha" name="r_periodo" type="radio" value="1"><span>Manhã</span></label>
+                        <label for="r_tarde"><input id="r_tarde" name="r_periodo" type="radio" value="2"><span>Tarde</span></label>
+                    </div>
+                </fieldset>
+            </section>
+            <section class="db-address-section" aria-labelledby="repair-delivery-heading">
+                <h3 id="repair-delivery-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v13h14V9M9 22v-8h6v8"/></svg><span>Morada de entrega</span></h3>
+                <fieldset class="db-repair-options"><legend>Morada de entrega</legend>
+                    <label><input type="radio" name="r_entrega_tipo" value="same" checked> <span>Igual à morada de recolha</span></label>
+                    <label><input type="radio" name="r_entrega_tipo" value="different"> <span>Quero indicar uma morada diferente</span></label>
+                </fieldset>
+                <div class="db-address-fields" id="repair-delivery-fields" data-repair-conditional hidden>
+                    <div class="db-address-field db-address-field-wide form-group"><label for="r_entrega">Morada completa <span class="mandatory">*</span></label><input id="r_entrega" name="r_entrega" type="text" class="ri" disabled></div>
+                    <div class="db-address-field form-group"><label for="r_entrega_cp">Código postal <span class="mandatory">*</span></label><input id="r_entrega_cp" name="r_entrega_cp" type="text" class="ri" disabled></div>
+                    <div class="db-address-field form-group"><label for="r_entrega_cidade">Localidade <span class="mandatory">*</span></label><input id="r_entrega_cidade" name="r_entrega_cidade" type="text" class="ri" disabled></div>
+                    <div class="db-address-field db-address-field-wide form-group"><label for="r_entrega_obs">Observações para a entrega <small>(opcional)</small></label><textarea id="r_entrega_obs" name="r_entrega_obs" class="ri" maxlength="1000" rows="3" disabled></textarea></div>
+                </div>
+            </section>
+        </div>
+        <section class="db-address-packing" aria-labelledby="repair-packing-heading">
+            <h3 id="repair-packing-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5M12 12v10M7 4l10 6"/></svg><span>Dicas de embalamento</span></h3>
+            <div class="db-address-packing-tips">
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-4 9 4-9 4Zm0 0v10l9 4 9-4V8M12 12v10M3 8 1 4l9-3 2 3m9 4 2-4-9-3-2 3"/></svg><p>Utilize a caixa original, se possível, dentro de uma caixa de envio.</p></div>
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="16" rx="2"/><path d="m5 9-3 4 4 9h12l4-9-3-4M11 15h2"/></svg><p>Envolva o equipamento em papel ou num pano macio e preencha os espaços vazios.</p></div>
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5M12 12v10M7 4l10 6v5l-4 2V8"/></svg><p>Feche bem a caixa com fita adesiva.</p></div>
+            </div>
+        </section>
+    </div>
+    <div class="reparacao-navegacao">
+        <button type="button" class="reparacao-voltar" onclick="reparacaoEtapa(2)">Voltar</button>
+        <button type="button" class="reparacao-avancar" onclick="reparacaoAvancar(4)">Continuar para o resumo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+</div>
+REPAIR_ADDRESS_PANEL;
 
-							$return .= '<div style="width:100%;float:left;margin-top:10px">';
+                        $return .= <<<'REPAIR_SUMMARY_OPEN'
+<div id="passo3" class="reparacao-painel db-summary-panel" style="display:none">
+    <div class="db-summary-header">
+        <span class="db-summary-step"><b>4</b> Etapa 4 de 4</span>
+        <h2 class="reparacao-etapa-titulo" tabindex="-1">Resumo e conclusão do pedido</h2>
+    </div>
+    <div class="db-summary-content">
+        <p class="db-summary-intro">O seu pedido de recolha está quase concluído! Confirme os dados e o valor estimado antes de solicitar a recolha.</p>
+        <div class="db-summary-columns">
+            <div class="db-summary-main">
+                <div class="db-summary-data-grid">
+                    <section class="db-summary-card" aria-labelledby="repair-summary-customer">
+                        <h3 id="repair-summary-customer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-3a9 9 0 0 1 18 0v3Z"/></svg><span>Dados do cliente</span></h3>
+                        <dl class="db-summary-data">
+                            <div><dt>Nome completo</dt><dd id="resumo_nome"></dd></div>
+                            <div><dt>Telemóvel</dt><dd id="resumo_telefone"></dd></div>
+                            <div><dt>Email</dt><dd id="resumo_email"></dd></div>
 
-							$return .= '<div style="width:49%;float:left;margin-right:2%">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Código Postal  <span class="mandatory">*</span></div>';
-								$return .= '<div style="width:100%;float:left" class="form-group">
-												<input id="r_cp" name="r_cp" type="text" class="ri">
-											</div>';
-
-
-							$return .= '</div>';
-							$return .= '<div style="width:49%;float:left">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Cidade  <span class="mandatory">*</span></div>';
-								$return .= '<div style="width:100%;float:left" class="form-group">
-												<input id="r_cidade" name="r_cidade" type="text" class="ri">
-											</div>';
-							$return .= '</div>';
-
-							$return .= '</div>';
-
-							//-----------------------------
-							$return .= '<div style="width:100%;float:left;margin-top:10px">';
-
-							$return .= '<div style="width:49%;float:left;margin-right:2%">';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Telefone <span class="mandatory">*</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_tel" name="r_tel" type="text" class="ri">
-										</div>';
-							$return .= '</div>';
-							$return .= '<div style="width:49%;float:left">';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Email <span class="mandatory">*</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input onchange="check_email()" maxlength="80" id="r_email" name="r_email" type="text" class="ri">
-										</div>';
-							$return .= '</div>';
-
-							$return .= '</div>';
-							//-----------------------------
-
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">NIF</div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input onchange="check_nif1()" maxlength="9" id="r_nif" name="r_nif" type="text" class="ri">
-										</div>';
-										
-
-										
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Periodo preferencial de recolha</div>';
-							$return .= '<div style="width:100%;float:left">
-											<input id="r_manha" name="r_periodo" type="radio" value="1">Manhã 
-											<input id="r_tarde" name="r_periodo" type="radio" value="2">Tarde
-										</div>';
-
-							$return .= '<div style="width:100%;float:left;margin-top:50px;color:#ff8900;font-weight:600">DADOS PARA FATURAÇÃO</div>';
-
-							//$return .= '<label for="m_dadosiguais" class="customCheckboxDadosDiferentes  customCheckboxDadosDiferentesOn "><div class="left"><input type="checkbox" name="m_dadosiguais" id="m_dadosiguais" value="1"></div><div class="right">Clique aqui se os dados de faturação forem os mesmos dos de entrega</div></label>';
-
-
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Nome ou Designação (pode ser empresa) <span style="font-weight:300">(Se diferente do indicado no pedido de recolha)</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_nome2" name="r_nome2" type="text" class="ri">
-										</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Morada <span style="font-weight:300">(Se diferente do indicado no pedido de recolha)</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_morada2" name="r_morada2" type="text" class="ri">
-										</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Código Postal <span style="font-weight:300">(Se diferente do indicado no pedido de recolha)</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_cp2" name="r_cp2" type="text" class="ri">
-										</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">NIF <span style="font-weight:300">(Se diferente do indicado no pedido de recolha)</span></div>';
-							$return .= '<div style="width:100%;float:left" class="form-group">
-											<input id="r_nif2" name="r_nif2" type="text" class="ri">
-										</div>';
-
-							$return .= '<div style="width:100%;float:left;margin-top:50px;background-color:#ff8900;border-radius:10px;text-align:center;color:#fff;padding:5px;cursor:pointer" onclick="passo2()">AVANÇAR PARA O PASSO SEGUINTE</div>';
-							$return .= '<div style="width:100%;float:left;text-align:center"><img src="/layout/dotbright/images/seta_up.png"></div>';
-							$return .= '<div style="width:100%;float:left;text-align:center;font-size:10px">Clique acima para continuar o processo  de recolha do seu equipamento para reparação</div>';
-
-						$return .= '</div>';
-
-						//-----------------------------------
-
-						$return .= '<div id="passo2" style="display:none">';
-
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 1:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Insira os seus dados</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 2:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Detalhes da avaria</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 3:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Resumo e conclusão do pedido</div><div style="border-radius:25px;height:10px;width:90%;background-color:#fffff;border:solid 1px #ccc">&nbsp;</div></div>';
-							
-							$return .= '<div style="width:100%;float:left;margin-top:50px;color:#ff8900;font-weight:600">PREPARAÇÃO PARA RECOLHA DO EQUIPAMENTO</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Prepare o seu equipamento para a recolha.</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Acondicione devidamente o equipamento para o transporte.</div>';
-
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Para podermos testar o seu equipamento, por favor, remova ou indique o codigo de desbloqueio do equipamento a reparar.</div>';
-
-							$m_padrao=0;
-							
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">Por favor, insira em baixo o código de desbloqueio do seu equipamento.</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600" class="form-group">
-											<input maxlength="10" id="r_unlock" name="r_unlock" type="text" class="ri" style="width:120px">
-											<div style="width:100%;float:left;margin-top:5px">Padrão:</div>
-
-											<div style="position:relative;max-width:270px;display:table;width:100%">
-												<input class="ri" type="text" onclick="showpattern();$(\'#buttonpattern2\').hide();$(\'#buttonpattern\').show();" name="m_padrao" id="m_padrao" value="'.($m_padrao == 0 || $m_padrao == '' ? '' : $m_padrao).'" style="width:120px;float:left">
-												<input class="btn btn-default button-search" type="button" id="buttonpattern2" onclick="showpattern();$(\'#buttonpattern2\').hide();$(\'#buttonpattern\').show();" style="float:left;display:block;border-radius:10px;margin-left:5px;height:22px;line-height:14px" value="Mostrar">
-												<input class="btn btn-default button-search" type="button" id="buttonpattern" onclick="hidepattern();$(\'#buttonpattern\').hide();$(\'#buttonpattern2\').show();" style="float:left;display:none;border-radius:10px;margin-left:5px;height:22px;line-height:14px" value="Esconder">
-												<div id="mypattern" class="mhn-lock pattern_minha"></div>
-											</div>
-
-											<style type="text/css">
-												.pattern_minha{position:absolute;z-index:99;display:none;border-radius:10px;width:275px !important;height:273px !important;background-color:#ff8900 !important;right:-7px;top:27px;border:1px solid #000000}
-											</style>
-
-											
-
-										</div>';
-
-
-							$return .= '<div style="width:100%;float:left;margin-top:50px;background-color:#9f9f9f;border-radius:10px;text-align:center;color:#fff;padding:5px;cursor:pointer" onclick="passo1()">RETROCEDER E CORRIGIR</div>';
-							$return .= '<div style="width:100%;float:left;margin-top:5px;background-color:#ff8900;border-radius:10px;text-align:center;color:#fff;padding:5px;cursor:pointer" onclick="passo3()">AVANÇAR PARA O PASSO SEGUINTE</div>';
-							$return .= '<div style="width:100%;float:left;text-align:center"><img src="/layout/dotbright/images/seta_up.png"></div>';
-							$return .= '<div style="width:100%;float:left;text-align:center;font-size:10px">Clique acima para continuar o processo  de recolha do seu equipamento para reparação</div>';
-
-						$return .= '</div>';
-
-
-						//-----------------------------------
-
-						$return .= '<div id="passo3" style="display:none">';
-
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 1:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Insira os seus dados</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 2:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Detalhes da avaria</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							$return .= '<div style="width:33%;float:left"><div style="width:100%;font-size:12px;font-weight:600">PASSO 3:</div><div style="width:90%;font-size:9px;line-height:10px;height:50px">Resumo e conclusão do pedido</div><div style="border-radius:25px;height:10px;width:90%;background-color:#01e000;border:solid 1px #01e000">&nbsp;</div></div>';
-							
-							$return .= '<div style="width:100%;float:left;margin-top:50px;color:#ff8900;font-weight:600">RESUMO E CONCLUSÃO DO SEU PEDIDO DE PREPARAÇÃO DE EQUIPAMENTO:</div>';
-							$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;margin-top:10px">O seu pedido de recolha está quase concluído!</div>';
-
-							$return .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Resumo dos seus dados</div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Nome completo: <span id="resumo_nome"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada para recolha: <span id="resumo_recolha"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada para entrega: <span id="resumo_entrega"></span></div>';
-
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Código Postal: <span id="resumo_CP"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Telemovel: <span id="resumo_telefone"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Email: <span id="resumo_email"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Recolha: <span id="resumo_periodoRecolha"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">NIF: <span id="resumo_nif"></span></div>';
-
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900;margin-top:10px">Resumo dos seus dados Faturação</div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Nome completo: <span id="resumo_nome2"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada: <span id="resumo_morada"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Código Postal: <span id="resumo_CP2"></span></div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">NIF: <span id="resumo_nif2"></span></div>';
-							$return .= '</div>';
-
-							$return .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Resumo da avaria</div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">';
-
+                            <div><dt>Acesso ao equipamento</dt><dd id="resumo_acesso"></dd></div>
+                        </dl>
+                    </section>
+                    <section class="db-summary-card" aria-labelledby="repair-summary-billing">
+                        <h3 id="repair-summary-billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5ZM15 2v5h4M8 11h8M8 15h8M8 19h5"/></svg><span>Dados de faturação</span></h3>
+                        <dl class="db-summary-data">
+                            <div><dt>Nome completo</dt><dd id="resumo_nome2"></dd></div>
+                            <div><dt>NIF</dt><dd id="resumo_nif2"></dd></div>
+                        </dl>
+                    </section>
+                </div>
+                <section class="db-summary-card db-summary-address" aria-labelledby="repair-summary-address">
+                    <h3 id="repair-summary-address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Recolha e entrega</span></h3>
+                    <dl class="db-summary-data db-summary-address-data">
+                        <div><dt>Morada para recolha</dt><dd id="resumo_recolha"></dd></div>
+                        <div><dt>Código Postal</dt><dd id="resumo_CP"></dd></div>
+                        <div><dt>Localidade de recolha</dt><dd id="resumo_cidade"></dd></div>
+                        <div><dt>Observações para a recolha</dt><dd id="resumo_recolha_obs"></dd></div>
+                        <div><dt>Opção de entrega</dt><dd id="resumo_entrega_tipo"></dd></div>
+                        <div><dt>Morada para entrega</dt><dd id="resumo_entrega"></dd></div>
+                        <div><dt>Código postal de entrega</dt><dd id="resumo_entrega_cp"></dd></div>
+                        <div><dt>Localidade de entrega</dt><dd id="resumo_entrega_cidade"></dd></div>
+                        <div><dt>Observações para a entrega</dt><dd id="resumo_entrega_obs"></dd></div>
+                        <div><dt>Período de recolha</dt><dd id="resumo_periodoRecolha"></dd></div>
+                    </dl>
+                </section>
+            </div>
+            <div class="db-summary-side">
+                <section class="db-summary-card" aria-labelledby="repair-summary-service">
+                    <h3 id="repair-summary-service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m14 7-9 9a3 3 0 0 0 4 4l9-9M14 7a5 5 0 0 1 6-5l-3 3 2 2 3-3a5 5 0 0 1-6 6"/></svg><span>Resumo da avaria</span></h3>
+                    <div class="db-summary-service">
+REPAIR_SUMMARY_OPEN;
 								$return .= rtrim($prods['prod_nome'], '-').'<br>';
 								if($prods['prod_ref']) $return .= '<b>REF:</b> '.$prods['prod_ref'].'<br>';
 								if($prods['Ref_Ean']) $return .= '<b>EAN:</b> '.$prods['Ref_Ean'].'<br>';
-								if(substr_count($prods['prod_ref'],'BAT')>0 && substr($prods['prod_ref'],0,3)=='REP')
-								{
-									$return .= '<span> 3 MESES DE GARANTIA</span>';
-								}
-								else
-								{
-									if($prods['fam_id'] == '163')
-									{
-										$return .= '24 MESES DE GARANTIA';
-									}
-									else
-									{
-										$return .= '36 MESES DE GARANTIA';
-									}
-								}	
+                                $return .= strtoupper($repair_quote['warranty']).' DE GARANTIA';
+                                $return .= '<br><b>Prazo estimado de reparação em loja:</b> '.htmlspecialchars($repair_quote['service']['time'], ENT_QUOTES, 'UTF-8');
+                                $return .= '<br><b>Tipo de peça:</b> '.htmlspecialchars($repair_quote['service']['part'], ENT_QUOTES, 'UTF-8');
+                                $return .= '<br><b>Descrição da peça:</b> '.htmlspecialchars($repair_quote['service']['part_detail'], ENT_QUOTES, 'UTF-8');
 
-
-							$return .= '</div>';
-							$return .= '</div>';
-
-							$portes=3.9837;
-							$iva_portes=4.90-3.9837;
-
-							$return .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Valor estimado</div>';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">';
-									$return .= '<div style="width:33%;float:left">AVARIA<br>'.numberformat($pvp_sem_iva).'</div>';
-									$return .= '<div style="width:33%;float:left">PORTES<br>'.numberformat($portes).'</div>';
-									$return .= '<div style="width:33%;float:left">IVA: '.numberformat($pvp_com_iva-$pvp_sem_iva+$iva_portes).'<br></div>';
-									$return .= '<div style="width:33%;float:left">TOTAL: '.numberformat($pvp_com_iva+$portes).'</div>';
-								$return .= '</div>';
-							$return .= '</div>';
-
-							$return .= '
-							<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">
-
-							<div class="checkbox" style="width:100%;float:left;font-size:11px;font-weight:600">
-					            <label for="m_termos" style="color:#000"> <input type="checkbox" id="m_termos" name="m_termos" value="1"> <strong>Li e Aceito os Termos e Condições</strong><span class="mandatory">*</span> </label> (<a href="p37-termos-e-condicoes-pt?popup=1" class="fancy_content">Ler os termos e condições</a>)
-					            <br><label for="m_termos1" style="color:#000"> <input type="checkbox" id="m_termos1" name="m_termos1" value="1"> <strong>Li e Aceito os Termos de Confidencialidade </strong><span class="mandatory">*</span> </label> (<a href="p43-politica-de-privacidade-pt?popup=1" class="fancy_content">Política de Privacidade</a>)
-					        </div>
-
-					        </div>
-
-					        ';
-
-
-
-
-							/*
-							$return .= '<div style="width:100%;float:left;border:solid 1px #ccc;margin-top:10px;background-color:#f5f5f5;padding:15px">';
-								$return .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Antes de concluir, considere aproveitar esta oportunidade para <span style="color:#ff8900">reparar outros equipamentos</span> que necessitem da sua atenção ou de alguma melhoria técnica ou até estética. Veja algumas sugestões:</div>';
-							$return .= '</div>';
-							*/
-
-
-							$return .= '<div style="width:100%;float:left;margin-top:50px;background-color:#9f9f9f;border-radius:10px;text-align:center;color:#fff;padding:5px;cursor:pointer" onclick="passo2()">RETROCEDER E CORRIGIR</div>';
-							
-							$return .= '<div style="width:100%;float:left;margin-top:5px;font-weight:600">Observações:</div>';
-							$return .= '<div style="width:100%;float:left;font-weight:600;font-size:10px">Após submeter este pedido, irá receber um email de confirmação do seu pedido de recolha.</div>';
-							$return .= '<button type="button" style="width:100%;float:left;margin-top:5px;background-color:#ff8900;border:soldi 1px #ff8900;border-radius:10px;text-align:center;color:#fff;padding:5px;cursor:pointer" onclick="passo4()">CONCLUIR PEDIDO</button>';
-
-
-						$return .= '</div>';
+                        $return .= '<p class="db-summary-fault"><strong>Informações adicionais sobre a avaria:</strong><span id="resumo_avaria"></span></p></div></section>';
+                        $return .= '<section class="db-summary-card db-summary-amounts" aria-labelledby="repair-summary-amounts"><h3 id="repair-summary-amounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 6h10M7 11h3M14 11h3M7 15h3M14 15h3M7 19h3M14 19h3"/></svg><span>Valor estimado</span></h3><dl class="db-summary-prices"><div><dt>Avaria</dt><dd>'.numberformat($repair_quote['repair_net']).'</dd></div><div><dt>Portes</dt><dd>'.numberformat($repair_quote['shipping_net']).'</dd></div><div><dt>IVA</dt><dd>'.numberformat($repair_quote['vat']).'</dd></div><div class="db-summary-total"><dt>Total</dt><dd>'.numberformat($repair_quote['total']).'</dd></div></dl></section>';
+                        $return .= <<<'REPAIR_SUMMARY_CLOSE'
+            </div>
+        </div>
+        <details class="db-summary-rre-conditions">
+            <summary>Consultar condições</summary>
+            <div class="db-summary-rre-conditions-copy">
+                <h3>Prazo do serviço RRE</h3>
+                <p>O prazo de 3 dias úteis é estimado e não garantido. Poderá ser alargado devido a atrasos da transportadora, indisponibilidade de peças, diagnóstico ou outras situações imprevistas. Se houver um atraso, entraremos em contacto.</p>
+                <h3>Recolha e entrega</h3>
+                <p>A recolha e entrega são gratuitas uma vez por equipamento, para reparações de valor igual ou superior a 65 €.</p>
+                <p>Para reparações de valor inferior a 65 €, aplica-se o valor de 10 € pela recolha e entrega.</p>
+                <p>Se o equipamento não tiver reparação e não houver qualquer valor a cobrar pela intervenção, aplica-se o valor de 10 € para o envio de volta.</p>
+                <p>Se for necessária uma segunda recolha, aplica-se o valor de 10 €, que inclui a recolha e a entrega.</p>
+                <p>A aplicação deste valor numa segunda recolha deve respeitar os direitos aplicáveis, nomeadamente em situações abrangidas pela garantia.</p>
+            </div>
+        </details>
+        <section class="db-summary-terms db-repair-payment-choice" aria-labelledby="repair-payment-choice">
+            <h3 id="repair-payment-choice">Quando pretende pagar?</h3>
+            <label><input type="radio" name="r_payment_choice" value="later" checked> <span><strong>Pagar após a reparação</strong><br>A equipa confirma consigo os detalhes e combina o pagamento após a reparação.</span></label>
+            <label><input type="radio" name="r_payment_choice" value="now"> <span><strong>Pagar agora</strong><br>Será encaminhado para o checkout para escolher o método de pagamento. O pedido e o email de confirmação só serão confirmados ao finalizar o carrinho. O total final será apresentado no checkout.</span></label>
+        </section>
+        <section class="db-summary-terms" aria-labelledby="repair-summary-terms">
+            <h3 id="repair-summary-terms">Confirmação do pedido</h3>
+            <div class="db-summary-consent">
+                <label for="m_termos"><input type="checkbox" id="m_termos" name="m_termos" value="1"><span>Li e aceito os <strong>Termos e Condições</strong> <span class="mandatory">*</span></span></label>
+                <a href="p37-termos-e-condicoes-pt?popup=1" class="fancy_content">Ler os termos e condições</a>
+            </div>
+            <div class="db-summary-consent">
+                <label for="m_termos1"><input type="checkbox" id="m_termos1" name="m_termos1" value="1"><span>Li e aceito os <strong>Termos de Confidencialidade</strong> <span class="mandatory">*</span></span></label>
+                <a href="p43-politica-de-privacidade-pt?popup=1" class="fancy_content">Política de Privacidade</a>
+            </div>
+        </section>
+        <p class="db-summary-note"><strong>Observações:</strong> A equipa confirmará os detalhes e o valor estimado e agendará a recolha. Se escolher pagar após a reparação, receberá o resumo ao submeter o pedido. Se escolher pagar agora, o pedido será confirmado e o resumo enviado apenas ao finalizar o checkout. A confirmação do pagamento depende do método escolhido.</p>
+    </div>
+    <div class="reparacao-navegacao">
+        <button type="button" class="reparacao-voltar" onclick="reparacaoEtapa(3)">Voltar e corrigir</button>
+        <button type="button" class="reparacao-avancar" onclick="passo4()">Solicitar recolha <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+    </div>
+</div>
+REPAIR_SUMMARY_CLOSE;
 
 					$return .= '</form>';
 
@@ -2863,7 +2814,7 @@ function ficha_p1_final($prods,$labels='')
 					    function check_email()
 						{
 							var email=$(\'#r_email\').val();
-							var mailformat = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+							var mailformat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 							if(email.match(mailformat))
 							{
 							}
@@ -2876,20 +2827,7 @@ function ficha_p1_final($prods,$labels='')
 							}
 							return true;
 						}
-					    function check_nif1()
-						{
-							var nif=$(\'#r_nif\').val();
-							
-							if(!validaNIF(nif))
-							{
-								Apprise(\'O NIF não é válido.\');								
-								$("#r_nif").val("");
-								$("#r_nif").css("background-color","#fffddf");
-								return false;
-							}
-							return true;
-						}
-						function validaNIF(value)
+					    function validaNIF(value)
 						{
 						  value = value + \'\';
 						  if (!/^[0-9]{9}$/.test(value)) return false;

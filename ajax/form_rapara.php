@@ -1,211 +1,67 @@
 <?php
-	$path=dirname( __FILE__ ).'/../core/';	
-	include $path.'core_files.php';	
-	
-	if ($_SERVER['REQUEST_METHOD'] === 'POST')
-	{
-		$nome = addslashes($_POST['r_nome']);
-		$recolha = addslashes($_POST['r_recolha']);
-		$entrega = addslashes($_POST['r_entrega']);
-		$cp = addslashes($_POST['r_cp']);
-		$cidade = addslashes($_POST['r_cidade']);
-		$telefone = addslashes($_POST['r_tel']);
-		$email = addslashes($_POST['r_email']);
-		$nif = addslashes($_POST['r_nif']);
-		$periodoRecolha = addslashes($_POST['r_periodo']);
+$repair_order_input = array_intersect_key($_POST, array_flip(array('r_payment_choice','r_response','r_action','r_submission_token','r_form_version','r_recolha_obs','r_entrega_tipo','r_entrega_cp','r_entrega_cidade','r_entrega_obs','r_acesso','prod_id','r_avaria','r_nome','r_tel','r_email','r_nif','r_recolha','r_entrega','r_cp','r_cidade','r_nome2','r_morada2','r_cp2','r_nif2','r_unlock','m_padrao','r_periodo','m_termos','m_termos1')));
+$_GET = $_POST = $_REQUEST = $_FILES = array();
+$_COOKIE = array_intersect_key($_COOKIE, array_flip(array(session_name())));
+$path = dirname(__FILE__).'/../core/';
+include $path.'core_files.php';
+require_once $path.'repair_request.php';
+require_once $path.'repair_orders.php';
+$_POST = $repair_order_input;
 
-		if($periodoRecolha=="1")$periodoRecolha='recollha durante a manhã';
-		if($periodoRecolha=="2")$periodoRecolha='recollha durante a tarde';
+if ($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['r_response'] ?? '')==='json') {
+    require_once __DIR__.'/../core/repair_submission.php';
+    dotbright_repair_submission_handle($_POST);
+    return;
+}
 
-		$nome2 = addslashes($_POST['r_nome2']);
-		$morada2 = addslashes($_POST['r_morada2']);
-		$cp2 = addslashes($_POST['r_cp2']);
-		$nif2 = addslashes($_POST['r_nif2']);
-		$unlock = addslashes($_POST['r_unlock']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (($_POST['r_payment_choice'] ?? 'later')==='now') {
+        http_response_code(422);
+        echo 'Atualize a página para continuar para o checkout e concluir o pedido.';
+        return;
+    }
+    $prod_id = isset($_POST['prod_id']) && is_scalar($_POST['prod_id']) ? (int)$_POST['prod_id'] : 0;
+    $prods = $prod_id > 0 ? get_produtc_info($prod_id) : false;
+    if (!is_array($prods) || empty($prods['prod_id'])) {
+        echo 'Não foi possível identificar a reparação. Atualize a página e tente novamente.';
+        return;
+    }
 
-		$r_recolha = addslashes($_POST['r_recolha']);
-		$r_nome = addslashes($_POST['r_nome']);
-		$r_recolha = addslashes($_POST['r_recolha']);
-		$r_cp = addslashes($_POST['r_cp']);
-		$r_cidade = addslashes($_POST['r_cidade']);
-		$r_tel = addslashes($_POST['r_tel']);
-		$r_email = addslashes($_POST['r_email']);
+    $data = dotbright_repair_request_data($_POST);
+    $quote = dotbright_repair_quote($prods);
+    $summary = dotbright_repair_email_summary($prods, $data, $quote);
+    $subject = 'Pedido de recolha para reparação.';
 
+    try {
+        $request_id = dotbright_repair_order_create($prods, $data, $quote, $_POST);
+    } catch (InvalidArgumentException $e) {
+        echo htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
+        return;
+    } catch (Throwable $e) {
+        error_log('Repair request could not be saved. Check migration, database and access encryption configuration.');
+        echo 'Não foi possível registar o pedido. Por favor, tente novamente mais tarde.';
+        return;
+    }
+    $summary = '<p><strong>Pedido: REP-'.(int)$request_id.'</strong></p>'.$summary;
 
+    if (!dotbright_repair_order_send($request_id, 'staff', 'assistencia@dotbright.pt', $subject, $summary)) {
+        echo 'O pedido ficou registado, mas não foi possível enviar o aviso à assistência. Contacte a equipa antes de repetir o pedido.';
+        return;
+    }
+    dotbright_repair_order_send($request_id, 'copy', 'aderitofernandes@gmail.com', $subject, $summary);
 
+    $html = '<p>✅ Pedido de recolha solicitado com sucesso!</p><p>Consulte abaixo o resumo do seu pedido e os próximos passos.</p><p>Obrigado pela preferência<br>DotBright - Serviço RRE</p>';
+    $html .= '<p>Recebemos o seu pedido. A equipa irá confirmar consigo os detalhes e o valor estimado, agendar a recolha e combinar o pagamento. Este email confirma a receção do pedido; a recolha ainda está sujeita a agendamento.</p>';
+    $html .= $summary;
+    $html .= '<h3>Próximos passos</h3>';
+    $html .= '<p><strong>1. Acondicionamento:</strong> acondicione devidamente o equipamento. Utilize a caixa original, se possível, dentro de uma caixa de envio, proteja o equipamento e preencha os espaços vazios.</p>';
+    $html .= '<p><strong>2. Recolha:</strong> aguarde o contacto da equipa para confirmar a data e o período de recolha.</p>';
+    $html .= '<p><strong>3. Reparação:</strong> após a receção, a equipa dará seguimento à intervenção e contactá-lo-á caso seja necessário confirmar informações adicionais.</p>';
+    $html .= '<p>Para esclarecimentos, contacte-nos pelo <a href="https://wa.me/351914228888">WhatsApp 914 228 888</a>.</p><p>Cumprimentos,<br>Equipa DotBright</p>';
 
-		$prod_id = addslashes($_POST['prod_id']);
-
-		$prods=get_produtc_info(intval($_POST['prod_id']));
-		$prods['prod_ref']=explode('_',$prods['prod_ref'])[0];
-
-		
-
-		$body = array(
-			'[prod_ref]'        => $prods['prod_ref'],
-			'[prodnome]'        => $prods['prod_nome'],
-			'[nome]'         	=> $nome,
-			'[email]'         	=> $email,
-			'[entrega]'         => $rc,
-			'[entrega]'         => $entrega,
-			'[telefone]' 		=> $telefone,
-			'[nif]' 			=> $nif,
-			'[cidade]' 			=> $cidade,
-			'[cp]' 				=> $cp,
-			'[periodoRecolha]' 	=> $periodoRecolha,
-			'[unlock]' 			=> $unlock,
-			'[nome2]' 			=> $nome2,
-			'[morada2]' 		=> $morada2,
-			'[nif2]' 			=> $nif2,
-			'[cp2]' 			=> $cp2
-		);
-
-		//$message = template_email(14,$body);
-
-		if(!$nome2)$nome2=$nome;
-		if(!$morada2)$morada2=$morada;
-		if(!$cp2)$cp2=$cp;
-		if(!$nif2)$nif2=$nif;
-		if(!$entrega)$entrega=$r_recolha;
-
-		$message['subject'] ='Pedido de reparação.';
-
-		$message['body'] .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Resumo dos seus dados</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Nome completo: '.$r_nome.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada para recolha: '.$r_recolha.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada para entrega: '.$entrega.'</div>';
-
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Código Postal: '.$r_cp.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Telemovel: '.$telefone.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Email: '.$email.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Recolha: '.$periodoRecolha.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">NIF: '.$nif.'</div>';
-
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900;margin-top:10px">Resumo dos seus dados Faturação</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Nome completo: '.$nome2.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Morada: '.$morada2.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">Código Postal: '.$cp2.'</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">NIF: '.$nif2.'</div>';
-		$message['body'] .= '</div>';
-
-
-
-		$message['body'] .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-		$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Resumo da avaria</div>';
-		$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">';
-
-		$message['body'] .= rtrim($prods['prod_nome'], '-').'<br>';
-		if($prods['prod_ref']) $message['body'] .= '<b>REF:</b> '.$prods['prod_ref'].'<br>';
-		if($prods['Ref_Ean']) $message['body'] .= '<b>EAN:</b> '.$prods['Ref_Ean'].'<br>';
-		if($prods['fam_id'] == '163')
-		{
-			$message['body'] .= '24 MESES DE GARANTIA';
-		}
-		else
-		{
-			$message['body'] .= '36 MESES DE GARANTIA';
-		}	
-		$message['body'] .= '</div>';
-		$message['body'] .= '</div>';
-
-
-
-		if ($prods['prod_precos']['PROMOCAO'] == 1 && (strtotime($prods['prod_precos']['Promo_data_ini']) <= $today && strtotime($prods['prod_precos']['Promo_data_fim']) >=$today))$txt_campanhas = $prods['prod_precos']['Promo_descricao'];
-								
-		if($prods['prod_precos']['PVP'] > 0)
-		{
-			$pvp=$prods['prod_precos']['PVP'];
-	
-			if($prods['prod_precos']['IVA'] > 0)
-			{
-				$pvp_com_iva=$prods['prod_precos']['PVP'];
-				$pvp_sem_iva=($prods['prod_precos']['PVP']/(1+$prods['prod_precos']['IVA']/100));
-			}
-			else
-			{
-				$pvp_sem_iva=$prods['prod_precos']['PVP'];
-				$pvp_com_iva=($prods['prod_precos']['PVP']*(1+$prods['prod_precos']['IVA']/100));
-			}
-		}
-
-
-
-
-
-		$portes=3.9837;
-		$iva_portes=4.90-3.9837;
-
-		$message['body'] .= '<div style="width:100%;float:left;border-radius:10px;border:solid 1px #ccc;margin-top:10px;padding:15px">';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600;color:#ff8900">Valor estimado</div>';
-			$message['body'] .= '<div style="width:100%;float:left;font-size:11px;font-weight:600">';
-				$message['body'] .= '<div style="width:33%;float:left">AVARIA<br>'.numberformat($pvp_sem_iva).'</div>';
-				$message['body'] .= '<div style="width:33%;float:left">PORTES<br>'.numberformat($portes).'</div>';
-				$message['body'] .= '<div style="width:33%;float:left">IVA: '.numberformat($pvp_com_iva-$pvp_sem_iva+$iva_portes).'<br></div>';
-				$message['body'] .= '<div style="width:33%;float:left">TOTAL: '.numberformat($pvp_com_iva+$portes).'</div>';
-			$message['body'] .= '</div>';
-		$message['body'] .= '</div>';
-
-
-
-		// if(send_email('assistencia@dotbright.pt',$message['subject'],$message['body'])){
-		//if(send_email('joao.carvalho@memogadget.com',$message['subject'],$message['body'])){
-
-		$db_link = db_opendb_conection($DB_host,$DB_user,$DB_pass);
-		$sql = "INSERT INTO pedidos(prod_id,nome_completo,morada,cp,telefone,NIF) VALUES ('$prod_id','$nome','$recolha','$cp','$telefone','$nif')";
-		$res = Runquery($db_link,$DB_name,$sql);
-		if(send_email('assistencia@dotbright.pt',$message['subject'],$message['body']))
-		{
-			echo 'Recebemos os seu pedido de recolha';
-			send_email('aderitofernandes@gmail.com',$message['subject'],$message['body']);
-			
-
-$html='Muito obrigado pelo seu pedido de reparação.<br><br>
-
-Próximos passos:<br><br>
-
-1. <b>Acondicionamento do Equipamento</b>: Por favor, acondicione o seu equipamento. Utilizar a caixa original é sempre uma boa ideia. Caso não tenha a caixa original, qualquer outra caixa adequada servirá.<br><br>
-
-2. <b>Recolha</b>: O estafeta da Nacex irá passar amanhã na morada indicada, no período que escolheu (manhã ou tarde). Apenas precisa de entregar o pacote ao estafeta.<br><br>
-
-3. <b>Processo de Reparação</b>: Depois da recolha, o seu equipamento estará em boas mãos e trabalharemos para ser o mais breves possível na conclusão da reparação.<br><br>
-
-Se precisar de esclarecimentos, ou quiser acrescentar alguma informação envie-nos uma mensagem pelo WhatsApp Seremos mais rápidos a responder desta forma.<br>
-Whatsapp <a href="https://wa.me/914228888">https://wa.me/914228888</a><br><br>
-
-Estamos à vossa disposição!<br><br>
-
-Agradecemos a vossa preferência.<br><br>
-
-Cumprimentos,<br>
-Equipa DotBright';
-
-
-
-$html___='Muito obrigado pelo seu pedido de reparação.<br><br>
-
-<b>*Próximos passos:*</b><br><br>
-
-1. <b>*Acondicionamento do Equipamento:*</b> Por favor, acondicione o seu equipamento. Utilizar a caixa original é sempre uma boa ideia. Caso não tenha a caixa original, qualquer outra caixa adequada servirá.<br><br>
-
-2. <b>*Recolha:*</b> O estafeta da Nacex irá passar amanhã na morada indicada, no período que escolheu (manhã ou tarde). Apenas precisa de entregar o pacote ao estafeta.<br><br>
-
-3. <b>*Processo de Reparação:*</b> Depois da recolha, o seu equipamento estará em boas mãos e trabalharemos para ser o mais breves possível na reparação.<br><br>
-
-Se tiver alguma dúvida ou precisar de esclarecimentos, pode entrar em contacto connosco através do nosso número de WhatsApp: 914 228 888.<br><br><br>
-
-
-Se precisar de mais alguma alteração, estamos à disposição!<br><br>
-
-Obrigado pela preferência';
-
-			send_email($email,$message['subject'],$html);
-
-		}
-		else
-		{
-			echo "Erro: requisição inválida.";
-		}
-	}
-
-?>
+    if (dotbright_repair_order_send($request_id, 'customer', $data['r_email'], $subject, $html)) {
+        echo 'Pedido enviado com sucesso!';
+    } else {
+        echo 'O pedido foi registado e enviado à assistência, mas não foi possível enviar o email de confirmação. Contacte a equipa antes de repetir o pedido.';
+    }
+}

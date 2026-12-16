@@ -1,0 +1,185 @@
+REPARAÇÕES — FASE DB E PREPARAÇÃO LOCAL DO BO — 16/12/2026
+
+ESTADO
+Destino verificado: HEAD 2fa77b9. Origem: 37361fb. Ambos estavam limpos antes desta fase.
+O utilizador aplicou o schema em dotbright. A captura confirma as sete tabelas InnoDB e
+repair_time_policy: id=1, revision=1, active=0, rules_json=[].
+Não foi feita consulta direta à DB real, nem execução de SQL real por este agente.
+BO preparado localmente. Sem publicação, commit, push, envio de emails/SMS ou pedidos reais.
+Nenhum endpoint público ou ficheiro da pasta rmas/ foi alterado.
+
+ÂMBITO DESTA ENTREGA
+Área admin/reparacoes/: listagem, pesquisa/paginação, filtros de estados, detalhe, gestão dos
+estados do pedido/reparação/equipamento, histórico auditado e concorrência pela versão.
+Sete separadores no detalhe: Cliente e moradas, Reparação e valores, Emails e consentimentos,
+Acesso ao equipamento, Prazo, Histórico e Pagamento. A cifra é revelada só por POST/CSRF,
+confirmação explícita e permissões de Produtos e Encomendas (8 e 9).
+Operações financeiras registam operações já realizadas; não executam cobranças/reembolsos externos.
+Associação a encomenda verifica email, moeda, anulação, artigo exclusivo e quantidade 1.
+Associar uma encomenda por pagar não a marca como paga. Mantidos índices de unicidade e auditoria.
+Prazo individual é auditado; limpar o ajuste repõe o prazo guardado no pedido.
+Área Prazos permite pré-visualizar correspondências/conflitos e exige revisão/CSRF/token recente
+antes de guardar. Nenhuma regra é carregada ou ativada por abrir/publicar o BO.
+Menu Reparações e widget próprio no dashboard, respeitando a permissão de Produtos.
+Separador REPARAÇÃO nos produtos da família 85 e descendentes; gravação/criação/duplicação
+integradas sem alterar as funções gerais dos produtos. Produtos normais ignoram estes campos.
+Conservados os caminhos de compatibilidade admin/products/repair_orders*.php.
+Corrigida a conservação dos filtros de workflow na ligação de paginação Seguinte.
+
+RMA EXISTENTE — FORA DO ÂMBITO POR INSTRUÇÃO DO UTILIZADOR
+Não copiada nem alterada a pasta rmas/; não criado core/rma_origins.php.
+Não há consultas nem INSERT/UPDATE/DELETE sobre tabelas RMA nos módulos novos desta entrega.
+A implementação de transferência/correção da origem de testes não foi transportada.
+Dois pontos de compatibilidade rejeitam a operação imediatamente, antes de usar a ligação à DB.
+Não existem botões, formulários ou ligações RMA na listagem/detalhe novos.
+Estados Enviado para RMA e Recebido da RMA não são selecionáveis neste BO.
+Os campos rma_* já criados na nova repair_orders ficam reservados, sem ativar a integração.
+O menu e o sistema RMA anteriores permanecem como estavam em produção.
+
+PRODUÇÃO PRESERVADA
+Integração por adições pontuais nos quatro ficheiros existentes, não por substituição pela origem.
+Preservado o menu RAM e armazenamento que só existe na produção.
+Sem alterações ao catálogo, filtros, banners/herança, seminovos, horizontalTab e header público,
+recuperação de password, importadores gerais, preços/regime de margem ou proteções do checkout.
+Sem alterações em core/loja.php, core/metodos_expedicao.php, ajax/form_rapara.php ou endpoints públicos.
+Os helpers novos não criam schema, notificações ou pedidos ao serem incluídos.
+O helper de mail mantém o transporte send_email() de produção; removido o ramo SMTP de testes.
+core/repair_order_mailer.php e configurações/credenciais de desenvolvimento não foram copiados.
+
+CONFIGURAÇÃO
+SQL adicional nesta fase: nenhum. A estrutura foi aplicada pelo utilizador e confirmada na captura.
+A função send_email() existente foi inspecionada: devolve resultado booleano do percurso de envio;
+aceite pelo serviço não prova entrega. Nenhuma mensagem foi enviada durante esta preparação.
+Para revelar dados cifrados será necessária DOTBRIGHT_REPAIR_ACCESS_KEY no processo PHP, Base64
+de 32 bytes. Preservar qualquer chave existente; nunca copiar a chave de testes nem a mostrar.
+Abrir uma lista vazia e configurar artigos não exige gerar ou alterar essa chave.
+Confirmar no servidor PHP 7.3+ e PDO MySQL/OpenSSL/AES-256-GCM antes de ativar o percurso público.
+Produtos: família 85 REPARAÇÕES e categoria raiz visível confirmadas nas duas DBs por captura.
+A associação de todos os descendentes e artigos tem ainda de ser confirmada no BO real.
+
+TESTES REALIZADOS
+Lint dos 28 ficheiros PHP iniciais envolvidos em PHP 8.0.30; sintaxe dos PHP de testes adicionais
+e ficheiros finais verificada também em PHP 8.3.37. JS validado com node --check; git diff --check.
+tests/repair_orders.php: fotografias imutáveis, cifragem, validação, email result sem enviar,
+pesquisa/paginação, CAS, importação em memória sem duplicados, permissões, CSRF e vistas reais.
+tests/repair_time_rules.php: regras/modelos exatos/conflitos/prioridades, CAS/auditoria/rollback,
+pré-visualização e vista real dos prazos. As ativações efetuadas na suite são só SQLite em memória.
+tests/repair_product_settings.php (também --missing-table): isolamento por família, validação,
+gravação/falhas, peça/garantia/prazo e separador real do BO. Não inclui o futuro percurso público.
+tests/repair_bo.php: workflow/histórico, prazo individual/restauro, encomenda por pagar,
+pagamentos/reembolsos/deduplicação em memória, imutabilidade do estado pago da encomenda,
+bloqueio de ações RMA antes de usar PDO e ausência de ações/links RMA nas vistas.
+tests/repair_bo_browser.cjs: Edge headless com pedidos de rede bloqueados e dados de demonstração;
+vistas reais PHP, sete separadores, teclado, um painel visível, campos financeiros condicionais,
+configuração de artigo, prazos, sem overflow a 1440/390 px e sem erros JS não tratados.
+Suites SQLite executadas com PHP 8.3.37 e pdo_sqlite/openssl locais. O PHP 8.0 local devolve
+inteiros SQLite como strings, o que faz falhar comparações estritas das fixtures de origem;
+não foi alterado o código de produção nem enfraquecidas essas asserções para contornar isso.
+Nenhum destes testes valida a DB MySQL/MariaDB real ou a autenticação/permissões do servidor.
+
+REPETIR
+php -d short_open_tag=1 tests/repair_orders.php
+php -d short_open_tag=1 tests/repair_bo.php
+php -d short_open_tag=1 tests/repair_time_rules.php
+php -d short_open_tag=1 tests/repair_product_settings.php
+php -d short_open_tag=1 tests/repair_product_settings.php --missing-table
+node tests/repair_bo_browser.cjs
+Para o browser: PLAYWRIGHT_PATH aponta para playwright/playwright-core instalado fora do projeto;
+PHP_BINARY escolhe o PHP; PHP_FIXTURE_ARGS recebe JSON com os argumentos de extensões necessários;
+REPAIR_BO_SCREENSHOTS é uma pasta opcional para capturas. Requer PDO SQLite/OpenSSL no PHP dos testes.
+Não publicar testes/documentação nem artefactos de demonstração no servidor.
+
+PUBLICAÇÃO DESTA FASE
+1. Revalidar os ficheiros online para identificar alterações posteriores a 2fa77b9.
+2. Guardar backup fora da área pública dos quatro ficheiros substituídos e backup da DB.
+3. Enviar os 29 ficheiros de aplicação mantendo os caminhos do ZIP; disponibilizar os helpers core
+   antes dos pontos de entrada/menu. O ZIP não contém testes, documentação ou configurações.
+4. Abrir admin/reparacoes/list.php com uma conta de Produtos: deve apresentar a lista vazia.
+5. Abrir admin/reparacoes/prazos.php: deve indicar inativo, revisão 1, sem regras. Não confirmar
+   carga/ativação de regras antes da auditoria ao catálogo real na fase correspondente.
+6. Abrir um artigo de reparação da família 85/descendente e um artigo normal. Confirmar presença/
+   ausência do separador REPARAÇÃO. Num ensaio autorizado, guardar/reabrir, criar e duplicar um
+   artigo controlado. Testar permissões/CSRF/versão sem criar pedidos reais nem enviar notificações.
+7. Confirmar menu antigo RAM e armazenamento, produtos/categorias e dashboard sem regressões.
+8. Não importar pedidos antigos durante a publicação. O botão de importação é uma operação explícita
+   por lotes e não envia notificações, mas só deve ser usado após revisão/autorização próprias.
+9. Validar o BO publicado antes de avançar para a fase SITE (quatro passos, submissão e checkout).
+
+REVERSÃO
+Restaurar os quatro ficheiros anteriores e remover apenas os novos ficheiros introduzidos nesta fase.
+Preservar tabelas/registos já criados; não fazer DROP nem apagar pedidos/configurações reais.
+Se houver gravações posteriores à publicação, reconciliar seletivamente antes de qualquer restauro
+de DB para não perder dados. Não tocar na pasta nem nas tabelas do sistema RMA existente.
+
+MANIFESTO
+Alterados (4):
+M admin/layout/body.inc.php
+M admin/products/products.php
+M admin/products/products_trata.php
+M admin/tasks.php
+
+Adicionados (31, incluindo este relatório):
+A admin/products/repair_orders.php
+A admin/products/repair_orders_view.inc.php
+A admin/products/tabs/tab_reparacao.php
+A admin/repair_orders_widget.inc.php
+A admin/reparacoes/controller.inc.php
+A admin/reparacoes/history_view.inc.php
+A admin/reparacoes/list.php
+A admin/reparacoes/pagina.php
+A admin/reparacoes/pagina_view.inc.php
+A admin/reparacoes/payments_view.inc.php
+A admin/reparacoes/prazos.css
+A admin/reparacoes/prazos.php
+A admin/reparacoes/prazos_view.inc.php
+A admin/reparacoes/reparacoes.css
+A admin/reparacoes/reparacoes.js
+A admin/reparacoes/settings.inc.php
+A admin/reparacoes/view.inc.php
+A admin/reparacoes/workflow_view.inc.php
+A core/repair_order_workflow.php
+A core/repair_orders.php
+A core/repair_payments.php
+A core/repair_product_settings.php
+A core/repair_request.php
+A core/repair_time_admin.php
+A core/repair_time_rules.php
+A tests/repair_bo.php
+A tests/repair_bo_browser.cjs
+A tests/repair_orders.php
+A tests/repair_product_settings.php
+A tests/repair_time_rules.php
+A docs/repair-bo-review.txt
+
+Removidos: nenhum.
+
+PACOTE DE PUBLICAÇÃO (29 ficheiros de aplicação)
+admin/layout/body.inc.php
+admin/products/products.php
+admin/products/products_trata.php
+admin/tasks.php
+admin/products/repair_orders.php
+admin/products/repair_orders_view.inc.php
+admin/products/tabs/tab_reparacao.php
+admin/repair_orders_widget.inc.php
+admin/reparacoes/controller.inc.php
+admin/reparacoes/history_view.inc.php
+admin/reparacoes/list.php
+admin/reparacoes/pagina.php
+admin/reparacoes/pagina_view.inc.php
+admin/reparacoes/payments_view.inc.php
+admin/reparacoes/prazos.css
+admin/reparacoes/prazos.php
+admin/reparacoes/prazos_view.inc.php
+admin/reparacoes/reparacoes.css
+admin/reparacoes/reparacoes.js
+admin/reparacoes/settings.inc.php
+admin/reparacoes/view.inc.php
+admin/reparacoes/workflow_view.inc.php
+core/repair_order_workflow.php
+core/repair_orders.php
+core/repair_payments.php
+core/repair_product_settings.php
+core/repair_request.php
+core/repair_time_admin.php
+core/repair_time_rules.php

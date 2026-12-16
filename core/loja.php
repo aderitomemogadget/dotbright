@@ -898,6 +898,18 @@ function carrinho_purchase($renderOnly = false)
 	}
 
 	//Quando esta função é invocada é suposto o carrinho estar já com todas as variáveis definidas
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        try {
+            $rreCheckoutRow=dotbright_repair_checkout_guard($GLOBALS['shop'] ?? array());
+            if ($rreCheckoutRow) {
+                $rreCollection=dotbright_repair_checkout_collection(defined('PAIS_ID_DEFAULT')?(int)PAIS_ID_DEFAULT:165);
+                $_POST['m_metodoenvio']=(string)$rreCollection['ID'];
+                $_SESSION['METODO_ENVIO']=$GLOBALS['m_metodoenvio']=(int)$rreCollection['ID'];
+            }
+        }
+        catch (Throwable $e) {dotbright_repair_checkout_error($e instanceof PDOException?'Não foi possível verificar o pagamento desta reparação. O pedido continua registado.':$e->getMessage());return false;}
+    }
 	validaCarrinho();
 	global $n_enc,$shop,$iva_default,$n_voucher,$voucher,$site_shell_url;
 	$dados_cliente=cliente_logado();
@@ -1304,7 +1316,7 @@ function carrinho_purchase($renderOnly = false)
 			}
 
 			$taxas_incluidas_portes=0;
-			if($GLOBALS['juntar_taxas_aos_portes']==1)
+			if($GLOBALS['juntar_taxas_aos_portes']==1 && (empty($_SESSION['rre_checkout']) || !empty($_SESSION['rre_checkout']['completed_order_id'])))
 			{
 				$taxas_incluidas_portes=$taxas;
 				$PortesCarrinho+=$taxas;
@@ -1356,7 +1368,11 @@ function carrinho_purchase($renderOnly = false)
 
 			$Referencia=getToken(9);
 
-			$sql='INSERT INTO
+			if (!empty($_SESSION['rre_checkout'])) {
+                try {dotbright_repair_checkout_guard($shop,true,(string)$m_email);}
+                catch (Throwable $e) {dotbright_repair_checkout_error($e instanceof PDOException?'Não foi possível verificar o pagamento desta reparação. O pedido continua registado.':$e->getMessage());return false;}
+            }
+            $sql='INSERT INTO
 					encomendas
 					(
 						Data_Criacao,
@@ -1796,7 +1812,7 @@ function carrinho_purchase($renderOnly = false)
 
 						$ID_Produto_Pai=db_get_last_insert_id($db_link);
 
-						if($info['prod_precos']['Sync']=="1")
+						if($info['prod_precos']['Sync']=="1" && (empty($_SESSION['rre_checkout']) || !dotbright_repair_checkout_service($prod_id)))
 						{
 							 $sql='INSERT INTO
 								reserva_stocks
@@ -2309,6 +2325,15 @@ function carrinho_purchase($renderOnly = false)
 					}
 				}
 
+                $rreShippingParts=null;
+                if (!empty($_SESSION['rre_checkout'])) {
+                    $rreShippingParts=dotbright_repair_checkout_shipping();
+                    if ($rreShippingParts!==null) {
+                        $PortesCarrinho=$rreShippingParts['gross'];
+                        $totalEncomenda['TOTALSIVA']+=$rreShippingParts['net'];
+                        $totalEncomenda['TOTALIVA']+=$rreShippingParts['vat'];
+                    }
+                }
 				$PortesCarrinho=getPortesPagamento($PortesCarrinho, $totalEncomenda, $m_metodopagamento, $sequra_shipping_overridden);
 				if($sequra_shipping_overridden)$PortesCarrinho+=$taxas_incluidas_portes;
 				$tot=$totalEncomenda['TOTALCIVA'] + $totalEncomenda['TOTAL_GARANTIA'] + $totalEncomenda['TOTAL_EXTRAS'] - $totalEncomenda['DESCONTOS'] + $PortesCarrinho + $taxas;
@@ -2324,6 +2349,8 @@ function carrinho_purchase($renderOnly = false)
 
 
 
+                if ($rreShippingParts!==null) $PortesSemIva=$rreShippingParts['net'];
+                $rreShippingRate=$rreShippingParts!==null?$rreShippingParts['rate']:23;
 				foreach ($totalEncomenda as $key => $value)
 				{
 					$totalEncomenda[$key] = str_replace(',', '.', $value);
@@ -2332,7 +2359,7 @@ function carrinho_purchase($renderOnly = false)
 				$PortesCarrinho = str_replace(',', '.', $PortesCarrinho);
 				$PortesSemIva = str_replace(',', '.', $PortesSemIva);
 
-				$sql="UPDATE encomendas SET TotalDocIva='{$totalEncomenda['TOTALIVA']}',TotalIva='{$totalEncomenda['TOTALIVA']}',TotalDocComIva='$tot',TotalDocSemIva='{$totalEncomenda['TOTALSIVA']}',ValorDesconto='{$totalEncomenda['DESCONTOS']}',Taxas='$taxas',enc_token='$enc_token',Promos_ID='$Promos_ID',Portes='$PortesCarrinho',PortesSemIva='$PortesSemIva',IvaPortes='23',Custos_logisticos='$total_custos_logisticos'";
+				$sql="UPDATE encomendas SET TotalDocIva='{$totalEncomenda['TOTALIVA']}',TotalIva='{$totalEncomenda['TOTALIVA']}',TotalDocComIva='$tot',TotalDocSemIva='{$totalEncomenda['TOTALSIVA']}',ValorDesconto='{$totalEncomenda['DESCONTOS']}',Taxas='$taxas',enc_token='$enc_token',Promos_ID='$Promos_ID',Portes='$PortesCarrinho',PortesSemIva='$PortesSemIva',IvaPortes='$rreShippingRate',Custos_logisticos='$total_custos_logisticos'";
 				if(defined('MP_TP_SEQURA') && (int) getNomeMetodoPagamentoByTipo_ID($m_metodopagamento) === (int) MP_TP_SEQURA)
 				{
 					$sequra_client_ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
@@ -2363,6 +2390,10 @@ function carrinho_purchase($renderOnly = false)
 				//****************************************************************************
 
 
+                if (!empty($_SESSION['rre_checkout'])) {
+                    try {dotbright_repair_checkout_link($new_id);}
+                    catch (Throwable $e) {error_log('RRE checkout association failed: order='.(int)$new_id.' type='.get_class($e));dotbright_repair_checkout_error('A encomenda #'.(int)$new_id.' foi criada, mas a associação ao pedido precisa de verificação pela equipa. Não repita o pagamento.');return false;}
+                }
 				$message_mb='';
 				if($m_pagamento_tipo == MP_TP_TRANS_BANCARIA || $m_pagamento_tipo == MP_TP_MB_LUSOPAY || $m_pagamento_tipo == MP_TP_MB_IFTHEN || $m_pagamento_tipo == MP_TP_MB_EASYPAY || $m_pagamento_tipo == MP_TP_MB_SIBS || (defined('MP_TP_MB_EUPAGO') && $m_pagamento_tipo == constant('MP_TP_MB_EUPAGO')) || (defined('MP_TP_PAYSHOP_IFTHEN') && $m_pagamento_tipo == constant('MP_TP_PAYSHOP_IFTHEN')))
 				{
@@ -2476,7 +2507,7 @@ function carrinho_purchase($renderOnly = false)
 
 		/********************************************************************************/
 		// Vamos gravar ou ler da cache as variaveis submetidas
-		$enc_file=$site_shell_url."files/encomendas/".$_SESSION['CLIENTE_ID_TEMP'].'.enc';
+		$enc_file=$site_shell_url."files/encomendas/".$_SESSION['CLIENTE_ID_TEMP'].(!empty($rreCheckoutRow)?'-rre-'.(int)$rreCheckoutRow['id']:'').'.enc';
 		if(isset($_POST) && !empty($_POST['cart_quantity']))
 		{
 			if(stream_resolve_include_path($enc_file))
@@ -2513,6 +2544,10 @@ function carrinho_purchase($renderOnly = false)
 
 
 		/********************************************************************************/
+        if (!empty($rreCollection)) $_POST['m_metodoenvio']=(string)$rreCollection['ID'];
+        if (!empty($rreCheckoutRow) && !is_array($dados_cliente)) {
+            $_POST=dotbright_repair_checkout_prefill($rreCheckoutRow,$_POST,defined('PAIS_ID_DEFAULT')?(int)PAIS_ID_DEFAULT:165);
+        }
 		// Vamos verificar se o cliente esta logado
 		$db_link=\db_opendb_conection($GLOBALS['DB_host'],$GLOBALS['DB_user'],$GLOBALS['DB_pass']);
 		$rs=new Dataobj;
@@ -3310,6 +3345,11 @@ function getNomeMetodoPagamentoTipo($id)
 }
 function get_stock($prod_id=0)
 {
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        if (dotbright_repair_checkout_service($prod_id)) return 1;
+    }
+
 	global $DB_host,$DB_user,$DB_pass,$DB_name;
 	$db_link=\db_opendb_conection($DB_host,$DB_user,$DB_pass);
 	$rs=new DataObj;
@@ -3349,6 +3389,11 @@ function get_stock($prod_id=0)
 }
 function verifica_stock($prod_id=0)
 {
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        if (dotbright_repair_checkout_service($prod_id)) return 1;
+    }
+
 	// PERMITE FAZER ENCOMENDA DE TODOS OS PRODUTO COM E SEM STOCK
 	if((isset($GLOBALS['carrinho_conf']) && $GLOBALS['carrinho_conf']['tem_enc_sem_stock'] == 1))
 	{
@@ -3383,6 +3428,11 @@ function verifica_stock($prod_id=0)
 }
 function verifica_qtd($prod_id=0,$qtd_cli=0)
 {
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        if (dotbright_repair_checkout_service($prod_id)) return $qtd_cli < 0 ? -1 : 1;
+    }
+
 	$deixa=0;
 	global $DB_host,$DB_user,$DB_pass,$DB_name;
 	$db_link=\db_opendb_conection($DB_host,$DB_user,$DB_pass);
@@ -5365,7 +5415,13 @@ function linhas_encomenda($totalEncomenda,$n_enc,$shop,$portes_total=0,$taxas=0,
 						$portes_iva=$sequra_cart_shipping-$PortesCarrinho;
 					}
 				}
-				if($GLOBALS['juntar_taxas_aos_portes']==1)
+                if (!empty($_SESSION['rre_checkout'])) {
+                    $rreShippingParts=dotbright_repair_checkout_shipping();
+                    if ($rreShippingParts!==null) {
+                        $PortesCarrinho=$rreShippingParts['net'];$portes_iva=$rreShippingParts['vat'];$portes_msg_promo='';
+                    }
+                }
+				if($GLOBALS['juntar_taxas_aos_portes']==1 && (empty($_SESSION['rre_checkout']) || !empty($_SESSION['rre_checkout']['completed_order_id'])))
 				{
 					$PortesCarrinho+=$taxas;
 					$taxas=0;
@@ -5790,6 +5846,16 @@ function shopShowFormNovoEndereco($wrapperId,$naologado=0,$ext='')
 		$m_codpos=$m2_codpos;
 		$m_telefone=$m2_telefone;
 	}
+    if (!empty($_SESSION['rre_checkout'])) {
+        $m_nome=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_nome'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_apelido=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_apelido'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_email=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_email'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_contribuinte=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_contribuinte'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_morada=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_morada'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_cidade=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_cidade'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_codpos=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_codigo_postal'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $m_telefone=htmlspecialchars((string)($_POST['m'.($ext?'2':'').'_telefone'] ?? ''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    }
 	?>
 	<div class="row">
 		<div class="col-md-12 hidden">
@@ -6186,6 +6252,11 @@ function generateRandomString($length=10)
 function getPortesPagamento($ordinary_shipping, $totals, $payment_id = null, &$overridden = false)
 {
     $overridden = false;
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        $parts=dotbright_repair_checkout_shipping();
+        if ($parts!==null) return $parts['gross'];
+    }
     if ($payment_id === null) $payment_id = isset($_SESSION['METODO_PAGAMENTO']) ? (int) $_SESSION['METODO_PAGAMENTO'] : 0;
     if (!defined('MP_TP_SEQURA') || (int) $payment_id <= 0) return $ordinary_shipping;
     $type = getNomeMetodoPagamentoByTipo_ID((int) $payment_id);
@@ -6198,6 +6269,12 @@ function getPortesPagamento($ordinary_shipping, $totals, $payment_id = null, &$o
 
 function getPortesCarrinho($metodo_expedicao,$pais,$bd=0,$id_enc=0)
 {
+    if (!$bd && !$id_enc && !empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        $rreShippingParts=dotbright_repair_checkout_shipping();
+        if ($rreShippingParts!==null) return $rreShippingParts['gross'];
+    }
+
 	if(isset($GLOBALS['portes_personalizados']) && $GLOBALS['portes_personalizados'] == 1)return getPortesCarrinhoPersonalizados($metodo_expedicao,$pais,$bd,$id_enc);
 
 
@@ -6289,6 +6366,11 @@ function getPortesCarrinho($metodo_expedicao,$pais,$bd=0,$id_enc=0)
 }
 function getPortesArtigo($metodo_expedicao,$pais,$prod_id)
 {
+    if (!empty($_SESSION['rre_checkout'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        if (dotbright_repair_checkout_service($prod_id)) return 0; // RRE shipping is charged once, per request.
+    }
+
 	$peso_total=0;
 	$portes=0;
 
@@ -7768,6 +7850,7 @@ function handleCarrinhoTemporario()
 }
 function validaCarrinho()
 {
+    if (!empty($_SESSION['rre_checkout'])) require_once __DIR__.'/repair_checkout.php';
 	global $n_enc,$shop;
 	$i=1;
 	$valid_prods=0;
@@ -7791,7 +7874,7 @@ function validaCarrinho()
 			$infoprod=get_produtc_info($prod_id);
 			if($infoprod)
 			{
-				if($infoprod['prod_carrinho'] == 1 && $infoprod['prod_precos']['PVP'] > 0) {
+				if(($infoprod['prod_carrinho'] == 1 || (!empty($_SESSION['rre_checkout']) && dotbright_repair_checkout_service($prod_id))) && $infoprod['prod_precos']['PVP'] > 0) {
 					$valid_prods++;
 				} else {
 					unset($shop[$i]);
@@ -7944,6 +8027,11 @@ function update_encomendas_paga($id_enc=0)
 
 	}
 
+    // RRE reconciliation reads the existing verified order flag; no gateway calls.
+    try {
+        require_once __DIR__.'/repair_orders.php';
+        dotbright_repair_payment_reconcile_order(dotbright_repair_orders_db(),(int)$id_enc);
+    } catch (Throwable $e) {error_log('RRE payment reconciliation pending: order='.(int)$id_enc.' type='.get_class($e));}
 	// die('nova update_encomendas_paga: '.$id_enc);
 }
 function update_encomendas_nao_paga($id_enc=0)

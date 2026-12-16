@@ -1,0 +1,122 @@
+.ro-module .ro-admin{background:#fff;color:#243447;border-radius:8px;overflow:hidden}.ro-module .ro-module-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#252d33;color:#fff;padding:20px}.ro-module .ro-module-heading h1{font-size:18px;font-weight:600;margin:0 0 6px;color:inherit}.ro-module .ro-module-heading p{margin:0;color:#fff}.ro-module .ro-module-body{padding:20px}.ro-module .ro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.ro-module .ro-card{padding:18px;border:1px solid #d9e0e7;border-radius:6px;margin:12px 0;min-width:0}.ro-module .ro-card h3{font-size:16px;font-weight:600;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid #e5e9ed}.ro-module dl>div{margin:10px 0}.ro-module dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.ro-module dt{font-weight:600}.ro-module .ro-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:#30383f;color:#fff;padding:16px;margin-bottom:18px}.ro-module .ro-filters>a{color:#fff}.ro-module label{display:block}.ro-module input,.ro-module select{padding:8px;max-width:100%;color:#243447;border:1px solid #ccd0d4;border-radius:4px;min-height:36px}.ro-module .ro-filters input{min-width:280px}.ro-module input[type=checkbox]{min-height:auto}.ro-module button,.ro-module .ro-button{display:inline-block;padding:10px 14px;margin:8px 4px 8px 0;background:#159bc6;color:#fff;border:0;border-radius:4px;text-decoration:none}.ro-module .ro-module-heading .ro-button{margin:0}.ro-module .ro-table{overflow:auto}.ro-module table{width:100%;border-collapse:collapse}.ro-module th{background:#30383f;color:#fff;white-space:nowrap}.ro-module td,.ro-module th{text-align:left;padding:10px;border:1px solid #e1e5e9}.ro-module tbody tr:nth-child(odd){background:#f0f3f5}.ro-module .ro-error{padding:14px;background:#fff0ed;color:#8c2516}.ro-module .ro-notice{padding:14px;background:#fff4df}.ro-module :focus-visible{outline:3px solid #ed8b24;outline-offset:2px}@media(max-width:900px){.ro-module .ro-grid{grid-template-columns:1fr}}@media(max-width:600px){.ro-module .ro-module-body{padding:12px}.ro-module .ro-module-heading{align-items:flex-start;flex-direction:column}.ro-module .ro-filters>label{width:100%}.ro-module .ro-filters input,.ro-module .ro-filters select{width:100%;min-width:0}}
+.ro-module .ro-filters input,.ro-module .ro-filters select{display:block}.ro-module .ro-table table{min-width:760px}.ro-module .ro-table td:nth-child(5){white-space:nowrap}
+
+/* Match the existing BO shell without inheriting its generic nav/table colours. */
+.ro-module{width:100%;min-width:0;margin:0}.ro-module .ro-filters>label{color:#fff}.ro-module .ro-table .table>thead>tr>th{background:#30383f;color:#fff;border-color:#485159}.ro-module .ro-pagination{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;background:transparent;border:0;min-height:0}.ro-module .ro-pagination .ro-button{margin:8px 0}
+
+/* Compact request detail; list and the public repair panels keep their existing layout. */
+.ro-module .ro-workflow{margin:12px 0 18px}.ro-module .ro-workflow summary{font-weight:600;cursor:pointer}.ro-module .ro-transfer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ro-module .ro-transfer-fields select,.ro-module .ro-transfer-fields input{display:block;width:100%;margin-top:4px}.ro-module .ro-workflow .ro-table{margin-top:12px}@media(max-width:600px){.ro-module .ro-transfer-fields{grid-template-columns:1fr}}
+.ro-module .ro-detail .ro-request-bar{display:flex;align-items:center;gap:28px;flex-wrap:wrap;padding:18px 20px;background:#f3f6f8;border:1px solid #d9e0e7;border-radius:6px}
+.ro-module .ro-detail .ro-caption{display:block;font-size:12px;color:#687b8a;margin-bottom:4px}
+.ro-module .ro-detail .ro-request-identity{flex:1;min-width:180px}
+.ro-module .ro-detail .ro-request-identity h2{font-size:24px;font-weight:600;margin:0 0 4px}
+.ro-module .ro-detail .ro-request-identity p{font-size:12px;color:#687b8a;margin:0}
+.ro-module .ro-detail .ro-request-total strong{font-size:24px;color:#173f69}
+.ro-module .ro-detail .ro-status-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.ro-module .ro-detail .ro-status-form label{margin:0!important;font-size:12px}
+.ro-module .ro-detail .ro-status-form select{display:block;margin-top:4px;min-width:170px}
+.ro-module .ro-detail .ro-status-form button{margin:0}
+.ro-module .ro-detail .ro-update-note{margin:8px 0 20px;font-size:12px;color:#687b8a}
+.ro-module .ro-detail .ro-detail-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #ccd5dc;margin-bottom:18px}
+.ro-module .ro-detail .ro-detail-tabs[hidden],.ro-module .ro-detail-panel[hidden]{display:none}
+.ro-module .ro-detail .ro-detail-tabs button{margin:0;padding:12px 16px;background:#eef2f5;color:#405464;border-radius:5px 5px 0 0;border:1px solid transparent;border-bottom:3px solid transparent}
+.ro-module .ro-detail .ro-detail-tabs button[aria-selected=true]{background:#fff;color:#0d799e;border-color:#ccd5dc;border-bottom-color:#159bc6;font-weight:600}
+.ro-module .ro-detail .ro-grid{align-items:start;gap:16px}
+.ro-module .ro-detail .ro-customer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ro-module .ro-detail .ro-repair-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.ro-module .ro-detail .ro-card{margin:0;padding:16px}
+.ro-module .ro-detail .ro-card h3{font-size:14px;margin-bottom:10px;padding-bottom:10px}
+.ro-module .ro-detail dl{margin:0}
+.ro-module .ro-detail dl>div{display:grid;grid-template-columns:minmax(100px,35%) minmax(0,1fr);gap:12px;padding:8px 0;margin:0;border-bottom:1px solid #edf0f2}
+.ro-module .ro-detail dl>div:last-child{border-bottom:0}
+.ro-module .ro-detail dt{font-weight:400;color:#687b8a}
+.ro-module .ro-detail dd{font-weight:600}
+.ro-module .ro-detail .ro-access-panel{max-width:850px}
+@media(max-width:1100px){.ro-module .ro-detail .ro-customer-grid{grid-template-columns:1fr}.ro-module .ro-detail .ro-repair-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.ro-module .ro-detail .ro-request-bar{padding:14px;gap:16px}.ro-module .ro-detail .ro-status-form{width:100%;display:grid;grid-template-columns:1fr}.ro-module .ro-detail .ro-status-form label{flex:1}.ro-module .ro-detail .ro-status-form select{width:100%;min-width:0}.ro-module .ro-detail .ro-detail-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ro-module .ro-detail .ro-detail-tabs button{padding:10px 8px;font-size:12px;border-radius:4px}.ro-module .ro-detail dl>div{grid-template-columns:minmax(90px,35%) minmax(0,1fr);gap:8px}}
+.ro-module .ro-request-description{max-width:75ch;margin:6px 0 10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ro-module .ro-flash{padding:12px 16px;background:#edf8f3;border:1px solid #cde7d9;border-radius:6px;color:#236246}
+.ro-module .ro-operations{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin:18px 0}
+.ro-module .ro-operations>section{min-width:0;padding:20px;border:1px solid #d9e0e7;border-radius:8px;background:#fff}
+.ro-module .ro-section-title{display:flex;align-items:flex-start;gap:10px;margin-bottom:20px}
+.ro-module .ro-section-title h3{margin:0 0 5px;font-size:16px;color:#243447;font-weight:600}
+.ro-module .ro-section-title p{margin:0;color:#687b8a;font-size:12px;line-height:1.5}
+.ro-module .ro-step-number{display:flex;align-items:center;justify-content:center;flex:0 0 28px;height:28px;background:#eaf5fa;color:#08799f;border-radius:50%;font-weight:600}
+.ro-module .ro-detail .ro-management .ro-status-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.ro-module .ro-detail .ro-management .ro-status-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;min-width:0}
+.ro-module .ro-detail .ro-management .ro-status-form select{width:100%;min-width:0;margin:0;background:#fff}
+.ro-module .ro-status-form small{font-size:12px;line-height:1.5;color:#687b8a;font-weight:400}
+.ro-module .ro-save-row{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid #edf0f2;padding-top:16px;margin-top:8px}
+.ro-module .ro-save-row>span{color:#687b8a;font-size:12px;line-height:1.6}
+.ro-module .ro-save-row button{flex-shrink:0}
+.ro-module .ro-rma-linked{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px;background:#f3f8fb;border-radius:6px}
+.ro-module .ro-rma-linked strong{font-size:18px;color:#173f69}
+.ro-module .ro-rma-linked .ro-button{margin:0;white-space:nowrap}
+.ro-module .ro-rma-caption,.ro-module .ro-rma-intro{color:#687b8a;font-size:12px;line-height:1.6}
+.ro-module .ro-guidance{font-size:13px;line-height:1.65;margin:16px 0 10px}
+.ro-module .ro-detail .ro-technical-facts{margin-top:10px}
+.ro-module .ro-detail .ro-technical-facts>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ro-module .ro-detail .ro-rma-transfer{margin:16px 0 0}
+.ro-module .ro-rma-transfer>summary{list-style:none}
+.ro-module .ro-rma-transfer>summary::-webkit-details-marker{display:none}
+.ro-module .ro-rma-trigger{display:inline-block;padding:10px 14px;border:1px solid #159bc6;border-radius:4px;color:#08799f;background:#fff;font-size:13px}
+.ro-module .ro-rma-transfer[open] .ro-rma-trigger{background:#edf8fc}
+.ro-module .ro-rma-transfer[open] .ro-rma-trigger>span{display:inline-block;transform:rotate(180deg)}
+.ro-module .ro-workflow-history{margin:0 0 22px;padding:14px 18px;border:1px solid #d9e0e7;border-radius:6px;background:#fafcfd}
+.ro-module .ro-workflow-history>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:400;font-size:13px;list-style:none}
+.ro-module .ro-workflow-history>summary::-webkit-details-marker{display:none}
+.ro-module .ro-workflow-history>summary>span{font-size:12px;color:#687b8a}
+.ro-module .ro-history-list{list-style:none;padding:0;margin:16px 0 0}
+.ro-module .ro-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.ro-module .ro-history-heading>span{font-size:12px;color:#687b8a}
+.ro-module .ro-detail-panel[hidden]{display:none!important}
+.ro-module .ro-service-time{margin-top:20px;padding-top:16px;border-top:1px solid #e5e9ed}
+.ro-module .ro-service-time label{margin-bottom:6px;font-size:13px}
+.ro-module .ro-service-time input{display:block;width:100%;max-width:560px;box-sizing:border-box}
+.ro-module .ro-service-time form>p{font-size:12px;line-height:1.6;color:#687b8a;max-width:65ch}
+.ro-module .ro-history-list>li{padding:14px 0;border-top:1px solid #e5e9ed;overflow-wrap:anywhere}
+.ro-module .ro-history-list>li>div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.ro-module .ro-history-list>li>div>span{color:#687b8a;font-size:12px}
+.ro-module .ro-history-list ul{padding-left:18px;margin:8px 0 0;line-height:1.7;font-size:13px}
+@media(max-width:1100px){.ro-module .ro-operations{grid-template-columns:1fr}}
+@media(max-width:600px){.ro-module .ro-operations>section{padding:16px}.ro-module .ro-detail .ro-management .ro-status-form{grid-template-columns:1fr}.ro-module .ro-save-row,.ro-module .ro-rma-linked,.ro-module .ro-history-list>li>div{flex-direction:column;align-items:stretch}.ro-module .ro-workflow-history>summary{align-items:flex-start;flex-direction:column;gap:5px}.ro-module .ro-save-row button{width:100%}.ro-module .ro-request-description{font-size:13px}.ro-module .ro-rma-linked .ro-button{white-space:normal;text-align:center}}
+.ro-module .ro-payment-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 12px; margin: 20px 0; }
+.ro-module .ro-payment-summary > div { background: #f3f7fa; border-radius: 8px; padding: 12px; }
+.ro-module .ro-payment-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 15px; margin: 20px 0; }
+.ro-module .ro-payment-form label { display: flex; flex-direction: column; gap: 6px; }
+.ro-module .ro-payment-form textarea { min-height: 85px; }
+.ro-module .ro-payment-form [hidden] { display: none !important; }
+.ro-module .ro-payment-form .ro-payment-confirm { flex-direction: row; align-items: flex-start; grid-column: 1 / -1; }
+.ro-module .ro-payment-confirm input { width: auto; flex: 0 0 auto; }
+.ro-module .ro-payments{margin:0 0 24px;padding:20px;border:1px solid #d9e0e7;border-radius:8px;background:#fff}
+.ro-module .ro-payments-heading h3{margin:0 0 6px;font-size:16px;font-weight:600}
+.ro-module .ro-payments-heading p{margin:0;color:#687b8a;font-size:12px}
+.ro-module .ro-payment-status{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:16px;margin:18px 0;background:#f3f8fb;border-radius:6px;border-left:3px solid #159bc6}
+.ro-module .ro-payment-status span{display:block;color:#687b8a;font-size:12px;margin-bottom:6px}
+.ro-module .ro-payment-status strong{display:block;font-size:16px;color:#243447}
+.ro-module .ro-payment-status p{margin:8px 0 0;font-size:13px;line-height:1.6}
+.ro-module .ro-payment-order{flex-shrink:0;min-width:190px}
+.ro-module .ro-payment-order a{font-size:16px;font-weight:600;color:#08799f;text-decoration:underline;text-underline-offset:3px}
+.ro-module .ro-detail .ro-payment-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.ro-module .ro-detail .ro-payment-summary>div{display:block;min-width:0;margin:0;padding:12px;border:1px solid #edf0f2;border-radius:6px;background:#fafcfd}
+.ro-module .ro-detail .ro-payment-summary dt{font-size:12px;margin:0 0 8px}
+.ro-module .ro-detail .ro-payment-summary dd{font-size:18px;line-height:1.4}
+.ro-module .ro-payment-actions{border-top:1px solid #e5e9ed;padding-top:14px}
+.ro-module .ro-payment-actions>summary{cursor:pointer;list-style:none;color:#08799f;font-size:13px;font-weight:600}
+.ro-module .ro-payment-actions>summary::-webkit-details-marker{display:none}
+.ro-module .ro-payment-actions>summary span{display:inline-block;margin-left:8px}
+.ro-module .ro-payment-actions[open]>summary span{transform:rotate(180deg)}
+.ro-module .ro-payment-actions>p{font-size:12px;line-height:1.7;color:#687b8a;margin:14px 0}
+.ro-module .ro-payment-actions .ro-payment-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px;margin:18px 0}
+.ro-module .ro-payment-form label{min-width:0;font-size:12px}
+.ro-module .ro-payment-form input,.ro-module .ro-payment-form select,.ro-module .ro-payment-form textarea{width:100%;box-sizing:border-box}
+.ro-module .ro-payment-form textarea{min-height:84px;resize:vertical;padding:10px;border:1px solid #ccd0d4;border-radius:4px}
+.ro-module .ro-payment-form .ro-payment-reason,.ro-module .ro-payment-save{grid-column:1/-1}
+.ro-module .ro-payment-save{display:flex;justify-content:flex-end;border-top:1px solid #edf0f2;padding-top:8px}
+.ro-module .ro-payment-save button{align-self:flex-start;min-height:38px;margin:4px 0 0}
+.ro-module .ro-payment-confirm input{width:auto}
+@media(max-width:1000px){.ro-module .ro-detail .ro-payment-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.ro-module .ro-payments{padding:16px}.ro-module .ro-payment-status{flex-direction:column;gap:16px}.ro-module .ro-detail .ro-payment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ro-module .ro-payment-actions .ro-payment-form{grid-template-columns:1fr}.ro-module .ro-payment-save button{width:100%}}
+
+/* This installation manages RRE requests independently of the existing RMA system. */
+.ro-module .ro-operations-single { grid-template-columns: minmax(0, 1fr); }

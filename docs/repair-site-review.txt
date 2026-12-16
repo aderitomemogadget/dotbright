@@ -1,0 +1,58 @@
+Migração do site — reparações DotBright — 16/12/2026
+
+Preparação local, não publicada. Origem dotbright2 37361fb, destino dotbright 2fa77b9 com integração BO da fase anterior preservada. Não foi feita qualquer alteração em rmas/, configuração SMTP, credenciais, DB ou regras ativas. Não foram efetuados envios nem pagamentos reais.
+
+Âmbito
+Quatro etapas responsivas; dados do cliente/faturação; escolha de acesso e moradas condicionais; resumo baseado no orçamento comum do servidor; submissão/recuperação idempotente; notificações independentes por destinatário; pagar depois e pagar agora com rascunho pendente até concluir o checkout. Ligação exclusiva à encomenda, stock dispensado só para serviço validado, portes RRE da fotografia guardada e reconciliação do pagamento existente. Sem ponte para RMA. Mantidos os controlos de tentativas/IP, MB WAY, seQura, regime de margem, RAM e armazenamento e catálogo atuais. Corrigida a rejeição de emails com extensões longas e a constante removida no PHP 8 em PHPMailer::isValidHost.
+
+Ficheiros atualizados nesta fase (5)
+ajax/form_rapara.php
+layout/dotbright/code/produto.php
+core/loja.php
+core/metodos_expedicao.php
+external_api/PHPMailer-master/src/PHPMailer.php
+
+Ficheiros adicionados para publicar (10)
+ajax/repair_checkout.php
+core/repair_checkout.php
+core/repair_submission.php
+layout/dotbright/code/repair_info_panel.php
+layout/dotbright/css/repair-info-panel.css
+layout/dotbright/css/repair-customer-panel.css
+layout/dotbright/js/repair-info-panel.js
+layout/dotbright/js/repair-request-panels.js
+layout/dotbright/js/repair-submission.js
+layout/dotbright/images/img-ficha-reparacao.jpeg
+
+Ficheiros de testes/documentação adicionados, não publicar (12)
+tests/repair_request.php
+tests/repair_submission.php
+tests/repair_payments.php
+tests/repair_checkout_shipping.php
+tests/repair_service_time.php
+tests/repair_time_integration.php
+tests/phpmailer_hostname.php
+tests/repair_submission_browser.cjs
+tests/repair_site_settings.php
+tests/repair_site.php
+tests/repair_site_browser.cjs
+docs/repair-site-review.txt
+
+Removidos: nenhum. Os ficheiros BO/core da fase anterior já publicados não foram reescritos nesta fase e são dependências deste pacote.
+
+Validação
+PHP 8.3.37: lint dos nove ficheiros PHP desta entrega; testes repair_request, repair_submission, repair_payments, repair_checkout_shipping, repair_site_settings, repair_service_time, repair_time_integration, phpmailer_hostname, repair_bo. SQLite apenas em memória; todos os envios simulados. Portes 29.90/64.99/65/129.90; IVA; cifra; tokens; concorrência lógica; unicidade de associação/movimentos; estados e preservação dos dados guardados.
+Navegador Edge local, todos os pedidos intercetados: formulário real renderizado por produto.php em 1440 e 390 px, quatro etapas, quatro opções de acesso, entrega igual/diferente, validação, resumo, exclusão de segredos inativos, bloqueio de duplo clique, sem erros JavaScript ou transbordo horizontal. Banner local carregado. Teste adicional de submissão: resposta perdida/504, recuperação após recarregar e encaminhamento para checkout simulado.
+PHP 8.0: 80 cenários de regime de margem e 528 verificações de recuperação/login passaram. Suites legadas shipping_limit/sequra_shipping têm expectativas/despendências desatualizadas já na base; não declaradas aprovadas. A comparação isolada antes/depois das 960 verificações da suite seQura produziu resultados idênticos, mantendo as diferenças preexistentes das suas expectativas. No lint PHP 8.3 há um aviso legado de parâmetro opcional antes de obrigatório em getLinhasPortes, sem erro de sintaxe.
+Não validados: MySQL/GET_LOCK em concorrência real, ambiente PHP do servidor, entrega de emails, pagamentos/retornos reais, gravação BO online. Nenhum dado de testes foi importado.
+
+Configuração antes do ensaio online
+1. Preservar a variável DOTBRIGHT_REPAIR_ACCESS_KEY existente; chave Base64 cujo conteúdo descodificado tenha 32 bytes, acessível ao processo PHP com OpenSSL e PDO MySQL. Não copiar a chave dev nem a expor. Sem ela, pedidos com código/padrão falham antes da gravação.
+2. Confirmar no BO a existência de exatamente um método de expedição visível de recolha (Tipo=1, país padrão, tradução pt). O código prefere o nome exato Agendar recolha; na ausência desse nome só aceita uma correspondência inequívoca contendo recolha. Nunca fixa um ID dev. Se ambíguo, bloqueia o checkout RRE sem modificar o carrinho habitual.
+3. Rever destinatários operacionais preservados do fluxo existente: assistencia@dotbright.pt, cópia aderitofernandes@gmail.com e email indicado pelo cliente. Aceite pelo serviço não prova entrega. Sem transporte SMTP dev.
+4. As sete tabelas da fase DB e a integração BO/core precisam de permanecer publicadas. Nenhum SQL adicional foi gerado ou executado. Não ativar as regras de prazos nem importar pedidos antigos automaticamente.
+
+Publicação e reversão
+Fazer backup dos cinco ficheiros substituídos e confirmar backup habitual da DB. Publicar os 15 ficheiros de aplicação mantendo os caminhos, preferencialmente numa operação única: primeiro dependências/assets e depois os ficheiros existentes. Não publicar tests/ ou docs/ nem utilizar o ZIP BO anterior como substituto deste. Limpar a cache da aplicação e recarregar a ficha.
+Verificação inicial sem submissão: ficha de reparação, quatro etapas, opções de acesso/moradas, preço e resumo; ficha normal/seminovo e carrinho habitual; BO e prazos continuam acessíveis/inativos. Depois, apenas com autorização, ensaio controlado pagar depois e pagar agora, com destinatários revistos, confirmação no BO e recuperação sem duplicação. Escolher método de pagamento não marca a encomenda paga.
+Se necessário, restaurar os cinco ficheiros anteriores. Não apagar tabelas, pedidos, históricos, movimentos ou chaves. A manutenção dos módulos core/BO permite consultar pedidos entretanto registados. Não restaurar a DB sobre pedidos novos.

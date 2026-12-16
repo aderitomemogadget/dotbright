@@ -1,0 +1,73 @@
+#reparacao-info.db-repair-info {
+  --repair-ink: #071c31;
+  --repair-orange: #ff7900;
+  --repair-soft: #f3f4f8;
+  max-width: 1060px;
+  color: var(--repair-ink);
+  font-family: inherit;
+}
+#reparacao-info.db-repair-info * { box-sizing: border-box; }
+#reparacao-info .db-repair-step { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 12px; color: #777f8a; }
+#reparacao-info .db-repair-step span { border-left: 1px solid #dce0e7; padding-left: 12px; color: var(--repair-ink); }
+#reparacao-info .db-repair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+#reparacao-info .db-repair-product { min-width: 0; text-align: center; }
+#reparacao-info .product-gallery-block { margin: 0 0 18px; padding: 16px; border: 1px solid #e7e9ef; border-radius: 18px; background: linear-gradient(145deg, #fafbfe, #fff); }
+#reparacao-info .product-gallery { list-style: none; padding: 0; margin: 0; }
+#reparacao-info .product-gallery .item { position: relative; }
+#reparacao-info .product-gallery .item:not(:first-child) { display: none; }
+#reparacao-info .product-gallery .item > a { display: flex; min-height: 275px; align-items: center; justify-content: center; }
+#reparacao-info .product-gallery .item > a > img { display: block; width: auto; max-width: 100%; height: 275px; object-fit: contain; margin: 0 auto; }
+#reparacao-info .product-title { margin: 0 0 8px; font-size: 21px; line-height: 1.3; font-weight: 800; color: var(--repair-ink); text-align: center; float: none; width: 100%; }
+#reparacao-info .db-repair-title-service, #reparacao-info .db-repair-title-note { display: block; }
+#reparacao-info .db-repair-title-model { display: block; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+#reparacao-info .db-repair-reference { margin: 0 0 12px; font-size: 10px; color: #747c88; overflow-wrap: anywhere; text-align: center; float: none; }
+#reparacao-info .db-repair-price { margin: 8px 0 14px; text-align: center; }
+#reparacao-info .db-repair-price .our_price_display { margin: 0; float: none; width: 100%; text-align: center; }
+#reparacao-info .db-repair-price span { white-space: normal; }
+#reparacao-info .db-repair-piece-badge { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; float: none; text-align: center; gap: 7px; padding: 7px 15px; border: 1px solid #dfe2e9; border-radius: 30px; background: #f0f1f6; font-size: 12px; font-weight: 700; }
+#reparacao-info svg { flex-shrink: 0; width: 24px; height: 24px; }
+#reparacao-info .db-repair-piece-badge svg { width: 18px; height: 18px; }
+#reparacao-info .db-repair-facts { display: grid; gap: 9px; }
+#reparacao-info .db-repair-fact { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 15px; border-radius: 14px; background: linear-gradient(110deg, #f6f7fa, #eeeff5); }
+#reparacao-info .db-repair-icon { display: flex; justify-content: center; align-items: center; align-self: stretch; border-right: 1px solid #d4d8e2; padding-right: 13px; }
+#reparacao-info .db-repair-icon svg { width: 37px; height: 37px; }
+#reparacao-info .db-repair-fact strong { display: block; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+#reparacao-info .db-repair-fact p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; }
+#reparacao-info .db-repair-caption { display: block; margin-bottom: 3px; font-size: 11px; }
+#reparacao-info .db-repair-time .db-repair-icon { color: var(--repair-orange); }
+#reparacao-info .db-repair-time strong { font-size: 26px; }
+#reparacao-info .db-repair-time-note { margin-top: 5px; font-size: 11px; }
+#reparacao-info .db-repair-time-note summary { cursor: pointer; color: #68707d; }
+#reparacao-info .db-repair-time-note p { font-size: 11px; }
+#reparacao-info .db-repair-whatsapp, #reparacao-info .db-repair-map { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; text-decoration: none; font-weight: 700; font-size: 11px; }
+#reparacao-info .db-repair-whatsapp { padding: 7px 12px; color: #fff; border-radius: 22px; background: #08a744; }
+#reparacao-info .db-repair-whatsapp svg { width: 18px; height: 18px; }
+#reparacao-info .db-repair-map { padding: 5px 10px; border: 1px solid #ffb775; background: #fff; color: #d45e00; border-radius: 18px; }
+#reparacao-info .db-repair-map svg { width: 14px; height: 14px; }
+#reparacao-info .db-repair-rre { width: 100%; max-width: 760px; margin: 20px auto 0; }
+#reparacao-info .db-repair-rre-banner { display: block; width: 100%; padding: 0; border: 0; background: transparent; line-height: 0; cursor: pointer; }
+#reparacao-info .db-repair-rre-banner img { display: block; width: 100%; max-width: 100%; height: auto; }
+#reparacao-info .db-repair-rre-estimate { margin: 10px 0 0; color: #586575; font-size: 12px; line-height: 1.6; }
+#reparacao-info .db-repair-rre-estimate a { color: #b84d00; text-decoration: underline; }
+#reparacao-info .db-repair-tabs { margin-top: 26px; }
+#reparacao-info .db-repair-tablist { display: flex; gap: 3px; padding-left: 0; }
+#reparacao-info .db-repair-tablist button { position: relative; border: 1px solid transparent; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 13px 24px; background: #f2f3f7; color: #727b88; font-size: 15px; font-weight: 700; cursor: pointer; }
+#reparacao-info .db-repair-tablist button[aria-selected="true"] { background: #fff; border-color: #e0e3ec; color: var(--repair-ink); }
+#reparacao-info .db-repair-tablist button[aria-selected="true"]::after { content: ""; position: absolute; height: 3px; bottom: 0; left: 16px; right: 16px; background: var(--repair-orange); border-radius: 3px; }
+#reparacao-info .db-repair-tabpanel { border: 1px solid #e0e3ec; border-radius: 0 12px 12px 12px; padding: 22px; background: #fff; font-size: 14px; line-height: 1.65; }
+#reparacao-info .db-repair-tabpanel[hidden], #reparacao-info [hidden] { display: none !important; }
+#reparacao-info .db-repair-copy { max-height: 190px; overflow: hidden; overflow-wrap: anywhere; }
+#reparacao-info .db-repair-copy.is-expanded { max-height: none; }
+#reparacao-info .db-repair-copy > :first-child { margin-top: 0; }
+#reparacao-info .db-repair-copy > :last-child { margin-bottom: 0; }
+#reparacao-info .db-repair-copy img { max-width: 100%; height: auto; }
+#reparacao-info .db-repair-read-more { border: 0; padding: 10px 0 0; background: none; color: #cf5900; cursor: pointer; font-weight: 700; }
+#reparacao-info button:focus-visible, #reparacao-info a:focus-visible, #reparacao-info summary:focus-visible { outline: 3px solid #ffad59; outline-offset: 3px; }
+@media (max-width: 767px) {
+  #reparacao-info .db-repair-rre { margin-top: 16px; }
+  #reparacao-info .db-repair-grid { gap: 20px; grid-template-columns: minmax(0, 1fr); }
+  #reparacao-info .product-gallery .item > a { min-height: 230px; }
+  #reparacao-info .product-gallery .item > a > img { height: 230px; }
+  #reparacao-info .product-title { font-size: 20px; }
+  #reparacao-info .db-repair-tabpanel { padding: 18px; }
+}

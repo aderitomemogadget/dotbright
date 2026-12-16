@@ -80,6 +80,15 @@ function getEncomendaMetodoExpedicao($metodoExpedicao,$tipo=1,$m_pais=165)
 function showLayoutMetodosExpedicao($metodoExpedicao=0,$tipo=1,$m_pais=165)
 {
     if(!$m_pais)$m_pais=165;
+    if (!empty($_SESSION['rre_checkout']) && empty($_SESSION['rre_checkout']['completed_order_id'])) {
+        require_once __DIR__.'/repair_checkout.php';
+        $rreShipping=dotbright_repair_checkout_shipping();
+        if ($rreShipping!==null) {
+            $method=dotbright_repair_checkout_collection($m_pais);
+            echo '<div class="panel panel-default"><div class="panel-heading"><h4>Serviço RRE — Recolha, Reparação e Entrega</h4></div><div class="panel-body"><label><input type="radio" name="m_metodoenvio" value="'.(int)$method['ID'].'" checked hidden> Recolha e entrega na morada indicada no pedido REP-'.(int)$rreShipping['id'].'</label><p>A equipa irá contactá-lo para confirmar a data e o período de recolha. O pagamento não agenda automaticamente a recolha.</p></div></div>';
+            return;
+        }
+    }
     ?>
     <div class="panel panel-default">
         <div class="panel-heading">
