@@ -277,7 +277,7 @@
 						$ARMAZEM=$rs3->db_data['ARMAZEM'];
 						$IMEI=$rs3->db_data['IMEI'];
 						$loja = "";
-						if($ARMAZEM==1) $loja = ",localizacao_fisica='PORTO'";
+						if($ARMAZEM==1) $loja = ",localizacao_fisica='MAIA'";
 						if($ARMAZEM==2) $loja = ",localizacao_fisica='MATOSINHOS'";
 
 						if(trim($IMEI)!='')
@@ -538,7 +538,7 @@
 							$ARMAZEM=$rs3->db_data['ARMAZEM'];
 
 							$loja = "";
-							if($ARMAZEM==1) $loja = ",localizacao_fisica='PORTO'";
+							if($ARMAZEM==1) $loja = ",localizacao_fisica='MAIA'";
 							if($ARMAZEM==2) $loja = ",localizacao_fisica='MATOSINHOS'";
 
 							$sql="UPDATE products SET bateria='$bateria',BOX1='$BOX1',BOX2='$BOX2',CABLE='$CABLE',CHARGER='$CHARGER',HEADSET='$HEADSET',COVER='$COVER',estado='$GRAU'$loja WHERE ID='".$prod_info['prod_id']."'";
@@ -980,7 +980,7 @@
 		if($ItemCode != '')
 		{
 			$localizacao_fisica = '';
-			if($ARMAZEM==1) $localizacao_fisica = 'PORTO';
+			if($ARMAZEM==1) $localizacao_fisica = 'MAIA';
 			if($ARMAZEM==2) $localizacao_fisica = 'MATOSINHOS';
 
 
